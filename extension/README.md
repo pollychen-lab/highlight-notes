@@ -1,0 +1,118 @@
+# Highlight Notes · 划线笔记
+
+[English](#english) · [中文](#中文)
+
+---
+
+## English
+
+Read the web the way you read on paper: highlight text in four colours, or turn on the pen and circle or underline it, and add a thought to any of them. Notes are tagged automatically and can be grouped by site, tag, colour meaning or date. Highlights come back when you revisit a page, and you get a reminder when you open a page related to something you noted before.
+
+### Install
+
+See [INSTALL.md](INSTALL.md). In short: unzip, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, pick the folder. Needs Chrome 116 or later.
+
+### Language
+
+The extension follows Chrome's display language: Chinese if Chrome is in any Chinese, English otherwise. To choose yourself, open **Settings** (side panel → More → Settings) and pick **Automatic / English / 中文** under *Language*. The change applies at once in the side panel, the settings page, the right-click menu and on open pages. The extension's name and shortcut names in Chrome's own pages always follow Chrome's display language.
+
+### How to use
+
+| To do this | Do this |
+| --- | --- |
+| Highlight | Select text → click a colour on the toolbar; or press `Alt+Shift+H`; or right-click → *Highlight Notes* |
+| Highlight with a note | Select text → click **✎ Note** |
+| Edit, recolour, delete | Click a highlight on the page (inside a link, hold Alt and click) |
+| Circle or underline with the pen | Press `Alt+Shift+D`, click ✍️ on the toolbar, or **✍️ Pen** at the bottom of the side panel. Circle text or draw a line under it; it saves when you let go and picks up the text you marked. Esc to exit |
+| See all notes | Click the extension icon to open the side panel. *This page* or *All* |
+| Find a note | Search at the top of the side panel; click a tag or colour to filter |
+| Go back to the source | Click the note's title or ↗; the page opens and scrolls to the spot |
+| Reuse | ⧉ copies a note as a Markdown quote; **Copy Markdown** copies the list; **More** exports Markdown or a JSON backup and imports a backup |
+
+Default colour meanings: yellow = key point, green = agree / idea, blue = concept / fact, pink = question / to check. Change them in Settings.
+
+### Automatic organising
+
+- **No API needed.** Keywords are pulled from your highlights and notes with the browser's own word segmentation (works for Chinese and English) and used as tags.
+- **Your own rules.** In Settings, a line such as `React, Vue, frontend => frontend` adds a tag whenever a keyword matches.
+- **Related notes.** When you open a page, its title, headings and text are compared with your older notes; related ones appear in the corner and in the side panel.
+- **Optional AI.** Turn it on in Settings with your own Anthropic API key, and Claude adds topic tags and a one-line summary (click ✨, or automatically after each save). Off by default. When on, the note's text, page title and URL are sent to Anthropic's API and billed to your account. Tags come back in the language of the note.
+
+### Privacy
+
+All notes stay in Chrome on this computer (`chrome.storage.local`). No server, no account, no analytics. Nothing goes online unless you turn on AI organising. Removing the extension deletes the notes, so export a backup first.
+
+### Known limits
+
+- On pages that change a lot (infinite feeds), a highlight may not find its place again; the note itself stays and the side panel says so.
+- Pen marks are placed by the text they circle; a big layout change can shift them.
+- PDF viewer, content inside iframes and `chrome://` pages aren't supported.
+- Notes don't sync between computers.
+
+---
+
+## 中文
+
+像在纸上用笔一样读网页：选中文字用四种颜色高亮，或者打开画笔直接圈、直接划线，每条都能写一句想法。笔记会自动打标签，可以按网站、标签、颜色含义或日期整理。再次打开同一个网页时高亮会自动回来，打开相关网页时会提醒你以前记过什么。
+
+### 安装
+
+见 [INSTALL.md](INSTALL.md)。简单说：解压，打开 `chrome://extensions`，打开「开发者模式」，点「加载已解压的扩展程序」，选中文件夹。需要 Chrome 116 或更新版本。
+
+### 语言
+
+插件跟随 Chrome 的界面语言：Chrome 是中文就显示中文，其他语言显示英文。想自己选，打开「设置」（侧边栏 → 更多 → 设置），在「语言 Language」里选 自动 / English / 中文。切换后侧边栏、设置页、右键菜单和已打开的网页会马上换过来。Chrome 自己的扩展程序页面里显示的插件名称和快捷键名称，始终跟随 Chrome 的界面语言。
+
+### 怎么用
+
+| 想做的事 | 操作 |
+| --- | --- |
+| 高亮 | 选中文字 → 点工具条上的颜色；或按 `Alt+Shift+H`；或右键菜单「划线笔记」 |
+| 高亮并写笔记 | 选中文字 → 点「✎ 笔记」 |
+| 编辑 / 换颜色 / 删除 | 点页面上的高亮（链接里的高亮按住 Alt 再点） |
+| 用笔圈、划线 | 按 `Alt+Shift+D`，或点工具条上的 ✍️，或侧边栏底部「✍️ 画笔」。圈住文字或在下面划线，松手就保存，并自动识别被圈住的文字。Esc 退出 |
+| 看所有笔记 | 点工具栏上的插件图标打开侧边栏。「本页」或「全部」 |
+| 找笔记 | 侧边栏顶部搜索，点标签或颜色筛选 |
+| 回到原文 | 点笔记的标题或 ↗，会打开网页并滚动到那一处 |
+| 再次使用 | ⧉ 复制为 Markdown 引用；「复制 Markdown」复制当前列表；「更多」里可以导出 Markdown、导出 / 导入 JSON 备份 |
+
+颜色默认含义：黄 = 重点，绿 = 认同 / 想法，蓝 = 概念 / 知识，粉 = 疑问 / 待查。可以在设置里改。
+
+### 自动整理
+
+- **不需要任何 API**：用浏览器自带的分词（中英文都可以）从划线和笔记里提取关键词作为标签。
+- **自定义规则**：在设置里写「React, Vue, 前端 => 前端」这样的规则，命中关键词就自动加标签。
+- **相关笔记**：打开网页时，插件把网页的标题、小标题和正文和你的旧笔记比对，相关的会在右下角和侧边栏里出现。
+- **可选 AI**：在设置里开启并填入你自己的 Anthropic API Key，Claude 会补充主题标签和一句话摘要（点 ✨，或每次保存后自动）。默认关闭；开启后被整理的那条笔记的文字、网页标题和网址会发送给 Anthropic API，按你的账户计费。标签用笔记本身的语言。
+
+### 隐私
+
+所有笔记只存在这台电脑的 Chrome 里（`chrome.storage.local`）。没有服务器、没有账号、没有统计。只有你主动开启 AI 整理时才会联网。卸载插件会同时删除笔记，卸载前请先导出备份。
+
+### 已知限制
+
+- 内容经常变化的网页（例如无限滚动的信息流）里，高亮偶尔会找不到原位置；笔记本身不会丢，侧边栏会提示。
+- 画笔圈注按圈住的文字定位，页面排版大幅改变时位置可能有偏差。
+- 暂不支持 PDF 阅读器、iframe 内的内容和 `chrome://` 页面。
+- 笔记不会在多台电脑之间同步。
+
+---
+
+## Files · 文件结构
+
+```
+manifest.json            Manifest V3
+_locales/en, zh_CN       Extension name, description, shortcut names · 插件名称、简介、快捷键名称
+background.js            Right-click menu, shortcuts, badge, AI calls · 右键菜单、快捷键、图标数字、AI 调用
+lib/i18n.js              All interface text in English and Chinese · 全部界面文字（中英）
+lib/core.js              Keywords, auto tags, related notes, Markdown, storage · 关键词、自动标签、相关笔记、Markdown、存储
+lib/ai.js                Optional Claude call (official SDK) · 可选的 Claude 调用
+lib/anthropic-sdk.js     Bundled @anthropic-ai/sdk (browser build)
+content/                 Toolbar, highlights, pen, note popover on pages · 网页里的工具条、高亮、画笔、编辑浮层
+sidepanel/               Notes side panel · 侧边栏
+options/                 Settings · 设置页
+icons/                   Icons · 图标
+```
+
+To add another language, copy the `en` block in `lib/i18n.js` and a folder under `_locales/`, then add the language to `HN.LANGS` and the Settings menu.
+要加别的语言：复制 `lib/i18n.js` 里的 `en` 部分和 `_locales/` 下的一个文件夹，再把新语言加进 `HN.LANGS` 和设置页的选项。

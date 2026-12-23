@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Highlight Notes · Settings</title>
+    <style>
+      body { font: 14px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2328; max-width: 680px; margin: 30px auto; padding: 0 20px; }
+      h1 { font-size: 20px; } h2 { font-size: 15px; margin-top: 28px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; }
+      label { display: block; margin: 8px 0; }
+      .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+      .sw { width: 18px; height: 18px; border-radius: 50%; display: inline-block; }
+      input[type=text], input[type=password], select, textarea { font: inherit; border: 1px solid #d0d7de; border-radius: 6px; padding: 5px 8px; }
+      textarea { width: 100%; min-height: 110px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+      .muted { color: #656d76; font-size: 13px; }
+      button { font: inherit; border: 1px solid #d0d7de; background: #fff; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+      button.primary { background: #1f2328; color: #fff; border-color: #1f2328; }
+      button.danger { color: #cf222e; }
+      #saved { color: #1a7f37; margin-left: 8px; }
+      .box { background: #f6f8fa; border-radius: 8px; padding: 10px 14px; }
+    </style>
+  </head>
+  <body>
+    <h1 data-i18n="optHeading"></h1>
+    <p class="muted" data-i18n="optLocal"></p>
+
+    <h2 data-i18n="optLanguage"></h2>
+    <div class="row">
+      <select id="language">
+        <option value="auto" data-i18n="langAuto"></option>
+        <option value="en">English</option>
+        <option value="zh_CN">中文</option>
+      </select>
+      <span class="muted" data-i18n="optLanguageHint"></span>
+    </div>
+
+    <h2 data-i18n="optColors"></h2>
+    <p class="muted" data-i18n="optColorsHint"></p>
+    <div id="colors"></div>
+
+    <h2 data-i18n="optUi"></h2>
+    <label><input type="checkbox" id="showSelectionToolbar" /> <span data-i18n="optToolbar"></span></label>
+    <label><input type="checkbox" id="showRelatedChip" /> <span data-i18n="optRelated"></span></label>
+    <p class="muted" data-i18n-html="optShortcuts"></p>
+
+    <h2 data-i18n="optRules"></h2>
+    <p class="muted" data-i18n-html="optRulesHint"></p>
+    <textarea id="tagRules" data-i18n-placeholder="optRulesPlaceholder"></textarea>
+
+    <h2 data-i18n="optAi"></h2>
+    <div class="box">
+      <label><input type="checkbox" id="aiEnabled" /> <span data-i18n="optAiEnable"></span></label>
+      <div class="row"><span>API Key</span><input type="password" id="aiKey" placeholder="sk-ant-..." style="flex: 1" /></div>
+      <div class="row">
+        <span data-i18n="optModel"></span>
+        <select id="aiModel">
+          <option value="claude-opus-5-6">Claude Opus 5.6</option>
+          <option value="claude-sonnet-5-6">Claude Sonnet 5.6</option>
+          <option value="claude-haiku-5-5">Claude Haiku 5.5</option>
+        </select>
+      </div>
+      <label><input type="checkbox" id="aiAutoTag" /> <span data-i18n="optAiAuto"></span></label>
+      <p class="muted" data-i18n="optAiPrivacy"></p>
+      <button id="test" data-i18n="optTest"></button> <span id="testResult" class="muted"></span>
+    </div>
+
+    <p style="margin-top: 24px"><button class="primary" id="save" data-i18n="optSave"></button><span id="saved"></span></p>
+
+    <h2 data-i18n="optData"></h2>
+    <p class="muted" id="stats"></p>
+    <button class="danger" id="wipe" data-i18n="optWipe"></button>
+    <span class="muted" data-i18n="optWipeHint"></span>
+
+    <script src="../lib/i18n.js"></script>
+    <script src="../lib/core.js"></script>
+    <script src="options.js" type="module"></script>
+  </body>
+</html>

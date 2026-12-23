@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Highlight Notes</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <div class="seg" id="scope">
+          <button data-scope="page" class="on" data-i18n="scopePage"></button>
+          <button data-scope="all" data-i18n="scopeAll"></button>
+        </div>
+        <select id="group" data-i18n-title="groupBy">
+          <option value="site" data-i18n="groupSite"></option>
+          <option value="tag" data-i18n="groupTag"></option>
+          <option value="color" data-i18n="groupColor"></option>
+          <option value="date" data-i18n="groupDate"></option>
+          <option value="none" data-i18n="groupNone"></option>
+        </select>
+      </div>
+      <input id="q" type="search" data-i18n-placeholder="searchPlaceholder" autocomplete="off" />
+      <div class="filters" id="colors"></div>
+      <div class="filters" id="tags"></div>
+    </header>
+
+    <main id="list"></main>
+
+    <footer>
+      <button id="copyMd" data-i18n="copyMd" data-i18n-title="copyMdTitle"></button>
+      <div class="menu">
+        <button id="moreBtn" data-i18n="more"></button>
+        <div class="menu-pop" id="morePop">
+          <button id="exportMd" data-i18n="exportMd"></button>
+          <button id="exportJson" data-i18n="exportJson"></button>
+          <button id="importJson" data-i18n="importJson"></button>
+          <button id="aiAll" hidden data-i18n="aiAll"></button>
+          <button id="openOptions" data-i18n="settings"></button>
+        </div>
+      </div>
+      <button id="pen" class="primary" data-i18n="penLabel" data-i18n-title="penBtnTitle"></button>
+      <input type="file" id="file" accept="application/json,.json" hidden />
+    </footer>
+    <div class="toast" id="toast"></div>
+    <script src="../lib/i18n.js"></script>
+    <script src="../lib/core.js"></script>
+    <script src="sidepanel.js" type="module"></script>
+  </body>
+</html>

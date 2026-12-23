@@ -1,0 +1,18 @@
+{
+  "extName": {
+    "message": "Highlight Notes",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Highlight, circle and annotate web pages like pen on paper. Notes are tagged automatically and stay on your computer."
+  },
+  "actionTitle": {
+    "message": "Highlight Notes: open the notes panel"
+  },
+  "cmdHighlight": {
+    "message": "Highlight the selected text (yellow)"
+  },
+  "cmdPen": {
+    "message": "Turn the pen on / off"
+  }
+}

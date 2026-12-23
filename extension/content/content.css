@@ -1,0 +1,44 @@
+/* 页面里的高亮样式（只作用于插件自己加的元素） */
+mark.hn-mark {
+  color: inherit !important;
+  border-radius: 2px;
+  padding: 0 1px;
+  cursor: pointer;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: filter 0.15s;
+}
+mark.hn-mark:hover { filter: brightness(0.93); }
+mark.hn-c-yellow { background: rgba(255, 224, 102, 0.75) !important; }
+mark.hn-c-green { background: rgba(166, 227, 161, 0.75) !important; }
+mark.hn-c-blue { background: rgba(156, 201, 255, 0.75) !important; }
+mark.hn-c-pink { background: rgba(255, 179, 199, 0.8) !important; }
+mark.hn-mark.hn-has-note.hn-last::after {
+  content: '✎';
+  font-size: 0.7em;
+  vertical-align: super;
+  margin-left: 1px;
+  opacity: 0.65;
+}
+mark.hn-mark.hn-flash { animation: hn-flash 1.2s ease 2; }
+@keyframes hn-flash {
+  0%, 100% { outline: 0 solid rgba(255, 140, 0, 0); }
+  50% { outline: 3px solid rgba(255, 140, 0, 0.9); }
+}
+
+svg.hn-ink-layer {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  pointer-events: none !important;
+  z-index: 2147483000 !important;
+  overflow: visible !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+}
+svg.hn-ink-layer .hn-ink-hit { pointer-events: visibleStroke; cursor: pointer; stroke: transparent; }
+svg.hn-ink-layer g:hover .hn-ink-path { stroke-width: 4.5; }
+svg.hn-ink-layer g.hn-flash .hn-ink-path { animation: hn-ink-flash 0.6s ease 4; }
+@keyframes hn-ink-flash { 50% { opacity: 0.2; } }

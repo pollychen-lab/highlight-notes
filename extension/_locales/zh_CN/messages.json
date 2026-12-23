@@ -1,0 +1,17 @@
+{
+  "extName": {
+    "message": "划线笔记 Highlight Notes"
+  },
+  "extDescription": {
+    "message": "像在纸上用笔一样在网页上高亮、圈注、写笔记；自动整理，随时找回再用。数据默认只存在本机。"
+  },
+  "actionTitle": {
+    "message": "划线笔记：打开笔记面板"
+  },
+  "cmdHighlight": {
+    "message": "把选中的文字高亮（黄色）"
+  },
+  "cmdPen": {
+    "message": "开启 / 关闭画笔圈注"
+  }
+}
