@@ -28,6 +28,7 @@ The extension follows Chrome's display language: Chinese if Chrome is in any Chi
 | Find a note | Search at the top of the side panel; click a tag or colour to filter |
 | Go back to the source | Click the note's title or ↗; the page opens and scrolls to the spot |
 | Reuse | ⧉ copies a note as a Markdown quote; **Copy Markdown** copies the list; **More** exports Markdown or a JSON backup and imports a backup |
+| Screenshot | **More → Screenshot & annotate** captures the visible screen or stitches a scrolling full-page screenshot. Crop it, add arrows, text, mosaic, rectangles, ellipses or brush strokes, then save a PNG |
 
 Default colour meanings: yellow = key point, green = agree / idea, blue = concept / fact, pink = question / to check. Change them in Settings.
 
@@ -42,7 +43,7 @@ To set it up, open **Settings** from the side panel, turn on **AI organising**, 
 
 ### Privacy
 
-All notes stay in Chrome on this computer (`chrome.storage.local`). No server, no account, no analytics. Nothing goes online unless you turn on AI organising. Removing the extension deletes the notes, so export a backup first.
+All notes stay in Chrome on this computer (`chrome.storage.local`). Screenshot capture and editing happen locally; a PNG is downloaded only when you choose **Save PNG**. No server, no account, no analytics. Nothing goes online unless you turn on AI organising. Removing the extension deletes the notes, so export a backup first.
 
 ### Known limits
 
@@ -50,6 +51,7 @@ All notes stay in Chrome on this computer (`chrome.storage.local`). No server, n
 - Pen marks are placed by the text they circle; a big layout change can shift them.
 - PDF viewer, content inside iframes and `chrome://` pages aren't supported.
 - Notes don't sync between computers.
+- Full-page screenshots are stitched from scroll captures; pages with changing content or sticky elements may show seams or repeated elements.
 
 ---
 
@@ -77,6 +79,7 @@ All notes stay in Chrome on this computer (`chrome.storage.local`). No server, n
 | 找笔记 | 侧边栏顶部搜索，点标签或颜色筛选 |
 | 回到原文 | 点笔记的标题或 ↗，会打开网页并滚动到那一处 |
 | 再次使用 | ⧉ 复制为 Markdown 引用；「复制 Markdown」复制当前列表；「更多」里可以导出 Markdown、导出 / 导入 JSON 备份 |
+| 截图 | 「更多 → 截图和标注」可截取当前屏幕或滚动拼接整页截图。裁剪后可以添加箭头、文字、马赛克、矩形、椭圆或画笔标记，再保存为 PNG |
 
 颜色默认含义：黄 = 重点，绿 = 认同 / 想法，蓝 = 概念 / 知识，粉 = 疑问 / 待查。可以在设置里改。
 
@@ -91,7 +94,7 @@ All notes stay in Chrome on this computer (`chrome.storage.local`). No server, n
 
 ### 隐私
 
-所有笔记只存在这台电脑的 Chrome 里（`chrome.storage.local`）。没有服务器、没有账号、没有统计。只有你主动开启 AI 整理时才会联网。卸载插件会同时删除笔记，卸载前请先导出备份。
+所有笔记只存在这台电脑的 Chrome 里（`chrome.storage.local`）。截图在本机截取和编辑；只有点「保存 PNG」时才会下载文件。没有服务器、没有账号、没有统计。只有你主动开启 AI 整理时才会联网。卸载插件会同时删除笔记，卸载前请先导出备份。
 
 ### 已知限制
 
@@ -99,6 +102,7 @@ All notes stay in Chrome on this computer (`chrome.storage.local`). No server, n
 - 画笔圈注按圈住的文字定位，页面排版大幅改变时位置可能有偏差。
 - 暂不支持 PDF 阅读器、iframe 内的内容和 `chrome://` 页面。
 - 笔记不会在多台电脑之间同步。
+- 整页截图由多张滚动截图拼接；内容会变化或含固定悬浮元素的网页可能出现接缝或重复元素。
 
 ---
 
@@ -112,6 +116,7 @@ lib/i18n.js              All interface text in English and Chinese · 全部界�
 lib/core.js              Keywords, auto tags, related notes, Markdown, storage · 关键词、自动标签、相关笔记、Markdown、存储
 lib/ai.js                Optional Anthropic and OpenAI calls · 可选的 Anthropic 和 OpenAI 调用
 lib/anthropic-sdk.js     Bundled @anthropic-ai/sdk (browser build)
+screenshot/               Local screenshot capture and annotation editor · 本地截图和标注编辑器
 content/                 Toolbar, highlights, pen, note popover on pages · 网页里的工具条、高亮、画笔、编辑浮层
 sidepanel/               Notes side panel · 侧边栏
 options/                 Settings · 设置页

@@ -1,6 +1,6 @@
 # Highlight Notes · 划线笔记
 
-Highlight, circle and annotate web pages like pen on paper. Notes are tagged automatically and stay on your computer.
+Highlight, circle and annotate web pages like pen on paper. Capture and mark up screenshots, too. Notes stay on your computer.
 像在纸上用笔一样在网页上高亮、圈注、写笔记；自动整理，数据默认只存在本机。
 
 - **Code · 代码:** [`extension/`](extension/) is the Chrome extension (Manifest V3). See [extension/README.md](extension/README.md) for features and [extension/INSTALL.md](extension/INSTALL.md) to load it unpacked. `extension/` 是 Chrome 插件源码，功能说明见 README，安装方法见 INSTALL。

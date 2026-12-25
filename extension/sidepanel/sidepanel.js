@@ -375,6 +375,11 @@ $('aiAll').addEventListener('click', async () => {
   toast(T('organised', ok));
 });
 $('openOptions').addEventListener('click', () => chrome.runtime.openOptionsPage());
+$('screenshot').addEventListener('click', async () => {
+  const result = await chrome.runtime.sendMessage({ type: 'openScreenshotEditor' }).catch(() => null);
+  if (!result || !result.ok) toast(T(result && result.error ? result.error : 'screenshotUnavailable'));
+  $('morePop').classList.remove('show');
+});
 $('pen').addEventListener('click', async () => {
   if (!activeTab) return;
   const res = await chrome.tabs.sendMessage(activeTab.id, { type: 'togglePen' }, { frameId: 0 }).catch(() => null);

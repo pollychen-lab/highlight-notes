@@ -119,6 +119,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .catch(() => sendResponse({ ok: false }));
     return true;
   }
+  if (msg.type === 'openScreenshotEditor') {
+    openScreenshotEditor()
+      .then((result) => sendResponse(result))
+      .catch((error) => sendResponse({ ok: false, error: String(error && error.message ? error.message : error) }));
+    return true;
+  }
+  if (msg.type === 'closeScreenshotEditor' && Number.isInteger(msg.tabId)) {
+    chrome.sidePanel.setOptions({ tabId: msg.tabId, path: 'sidepanel/sidepanel.html' }).then(() => sendResponse({ ok: true }));
+    return true;
+  }
   if (msg.type === 'pageStatus' && sender.tab) {
     updateBadge(sender.tab.id, sender.tab.url);
     return;
@@ -128,6 +138,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 });
+
+async function openScreenshotEditor() {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!tab || !Number.isInteger(tab.id) || !/^https?:/.test(tab.url || '')) {
+    return { ok: false, error: HN.t('screenshotUnavailable') };
+  }
+  await chrome.sidePanel.setOptions({ tabId: tab.id, path: 'screenshot/editor.html' });
+  return { ok: true };
+}
 
 async function aiTagNote(id) {
   const settings = await HN.store.settings();

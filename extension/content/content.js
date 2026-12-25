@@ -1030,6 +1030,35 @@
         if (!IS_TOP) return;
         sendResponse({ url: state.url, title: document.title, keywords: pageKeywords(), unresolved: [...state.unresolved] });
         return;
+      case 'screenshotMetrics':
+        if (!IS_TOP) return;
+        sendResponse({
+          x: window.scrollX,
+          y: window.scrollY,
+          viewportWidth: window.innerWidth,
+          viewportHeight: window.innerHeight,
+          documentWidth: Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0),
+          documentHeight: Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight || 0),
+        });
+        return;
+      case 'screenshotStart':
+        if (!IS_TOP) return;
+        state.screenshotScrollBehavior = document.documentElement.style.scrollBehavior;
+        document.documentElement.style.scrollBehavior = 'auto';
+        sendResponse({ ok: true });
+        return;
+      case 'screenshotScroll':
+        if (!IS_TOP) return;
+        window.scrollTo(msg.x, msg.y);
+        requestAnimationFrame(() => setTimeout(() => sendResponse({ ok: true }), 550));
+        return true;
+      case 'screenshotRestore':
+        if (!IS_TOP) return;
+        window.scrollTo(msg.x, msg.y);
+        document.documentElement.style.scrollBehavior = state.screenshotScrollBehavior || '';
+        state.screenshotScrollBehavior = '';
+        sendResponse({ ok: true });
+        return;
       case 'scrollTo': {
         const found = flash(msg.id);
         if (found || (IS_TOP && !hasFrames())) sendResponse({ ok: found });
