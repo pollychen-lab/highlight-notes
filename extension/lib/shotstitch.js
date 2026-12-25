@@ -85,10 +85,10 @@
     return { prints, blank };
   }
 
-  // 用画面本身找出内容往上移了几行（0 = 没动）。
-  // 只拿“有内容、在这一张里不重复”的行来比，空白行和长得一样的卡片边框不算数；
-  // 好几个位置都吻合时选最接近滚动距离 est 的那个。
-  function align(a, b, w, h, x0, x1, top, bottom, est) {
+  // 用画面本身找出内容移了几行：正数 = 往上移（往下滚了），负数 = 往下移（往上滚了），0 = 没动。
+  // 只拿“在这一张里不重复”的行来比，空白行和长得一样的卡片边框不算数；
+  // 好几个位置都吻合时选最接近滚动距离 est 的那个。both = 两个方向都找
+  function align(a, b, w, h, x0, x1, top, bottom, est, both) {
     const A = rowPrints(a, w, h, x0, x1);
     const B = rowPrints(b, w, h, x0, x1);
     const span = h - top - bottom;
@@ -96,38 +96,44 @@
     for (let y = top; y < top + span; y++) count.set(B.prints[y], (count.get(B.prints[y]) || 0) + 1);
     const info = [];
     for (let y = top; y < top + span; y++) if (count.get(B.prints[y]) <= 2) info.push(y); // 空白行很多，自然不算
-    let best = -1;
+    const lo = both ? -(span - 1) : 0;
+    const hi = span - 1;
+    const fracs = new Float32Array(Math.max(0, hi - lo + 1));
     let bestFrac = -1;
-    const fracs = new Float32Array(Math.max(0, span));
-    for (let o = 0; o < span; o++) {
-      const limit = top + span - o; // b 里能和 a 对上的行：top .. limit-1
+    for (let o = lo; o <= hi; o++) {
+      const ys = Math.max(top, top - o);
+      const ye = Math.min(top + span, top + span - o); // b 里能和 a 对上的行
       let n = 0;
       let m = 0;
       for (const y of info) {
-        if (y >= limit) break;
+        if (y < ys) continue;
+        if (y >= ye) break;
         n++;
         if (A.prints[y + o] === B.prints[y]) m++;
       }
-      fracs[o] = n >= 6 ? m / n : -1;
-      if (fracs[o] > bestFrac) bestFrac = fracs[o];
+      const f = n >= 6 ? m / n : -1;
+      fracs[o - lo] = f;
+      if (f > bestFrac) bestFrac = f;
     }
+    let best = null;
     if (bestFrac >= 0) {
       const e = est == null || !isFinite(est) ? 0 : est;
-      for (let o = 0; o < span; o++) {
-        if (fracs[o] < bestFrac - 0.03) continue;
-        if (best < 0 || Math.abs(o - e) < Math.abs(best - e)) best = o;
+      for (let o = lo; o <= hi; o++) {
+        if (fracs[o - lo] < bestFrac - 0.03) continue;
+        if (best === null || Math.abs(o - e) < Math.abs(best - e)) best = o;
       }
     }
-    const good = best >= 0 && bestFrac >= 0.7;
+    const good = best !== null && bestFrac >= 0.7;
     let lead = 0;
     let trail = 0;
-    if (good && best > 0) {
+    if (good && best !== 0) {
       // 对齐后开头、结尾对不上的连续几行：盖在内容上的顶栏/底栏（比如半透明的输入框）
-      const overlap = span - best;
-      while (lead < overlap && A.prints[top + best + lead] !== B.prints[top + lead]) lead++;
-      while (trail < overlap - lead && A.prints[top + span - 1 - trail] !== B.prints[top + span - 1 - best - trail]) trail++;
+      const ys = Math.max(top, top - best);
+      const ye = Math.min(top + span, top + span - best);
+      while (ys + lead < ye && A.prints[ys + lead + best] !== B.prints[ys + lead]) lead++;
+      while (ye - 1 - trail >= ys + lead && A.prints[ye - 1 - trail + best] !== B.prints[ye - 1 - trail]) trail++;
     }
-    return { offset: best, frac: bestFrac, good, lead, trail, informative: info.length };
+    return { offset: best === null ? -1 : best, frac: bestFrac, good, lead, trail, informative: info.length };
   }
 
   root.HNStitch = { fixedBands, bestOffset, rowDiff, align, rowPrints };

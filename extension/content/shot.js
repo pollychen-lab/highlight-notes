@@ -1026,7 +1026,6 @@
       scroller,
       rows: 0, // 拼接图已用的行数
       prev: null, // 上一张（只含选区）
-      prevPos: 0,
       footer: null, // 不动的底栏，最后接一次
       top: 0, // 不动的顶栏行数
       bottom: 0, // 不动的底栏行数
@@ -1104,7 +1103,6 @@
         if (b.right <= r.left || b.left >= r.left + r.width || b.bottom <= r.top || b.top >= r.top + r.height) return;
       }
       s.target = t;
-      s.prevPos = getPos(t);
       setGeometry();
       s.retarget = true;
     }
@@ -1143,80 +1141,76 @@
     s.canvas = grown;
   }
 
-  function showPreview() {
+  function showPreview(atTop) {
     const s = ui.scroll;
     const shown = s.rows + (s.footer ? s.footer.height : 0);
     s.clip.style.aspectRatio = `${s.canvas.width} / ${Math.max(1, s.rows)}`;
     s.clip.dataset.rows = String(shown);
-    s.scroller.scrollTop = s.scroller.scrollHeight;
+    s.scroller.scrollTop = atTop ? 0 : s.scroller.scrollHeight; // 预览跟着新加内容的那一头
   }
 
-  // 把新的一张接到拼接图下面。pos 是截图时那个框（或整页）滚到的位置。
-  // 先用画面对齐找出真正新出现的行，滚动距离只用来在长得像的位置里挑一个；
-  // 和上一张一样（没滚，或者画面还没刷新）就什么都不加。返回 'same' / 'added' / 'far'
+  // 拼接图按“内容位置”排：第一张选区里滚动部分的顶上是 0，往下为正，往上为负。
+  // 已经截到的范围是 [minOff, maxOff)；往下滚超出就接在下面，往上滚超出就加在上面，
+  // 在已截范围里来回滚什么都不加。edgeT / edgeB 是最上面、最下面那一张，用来对齐新的一张。
+  // 返回 'added' / 'inside'（已经截过）/ 'same'（画面没动）/ 'stale'（位置变了画面没变）/ 'far'（接不上）
   function addFrame(frameC, pos) {
     const s = ui.scroll;
     const k = ui.scale;
     const W = frameC.width;
     const H = frameC.height;
     const curPx = pixels(frameC);
-    if (!s.prev) {
+    if (!s.first) {
       s.canvas.width = W;
       s.canvas.height = 0;
       ensureHeight(s, H);
       s.canvas.getContext('2d').drawImage(frameC, 0, 0);
       s.rows = H;
-      s.prev = frameC;
-      s.prevPx = curPx;
-      s.prevPos = pos;
+      s.first = { c: frameC, px: curPx };
+      const e = { c: frameC, px: curPx, P: 0, pos };
+      s.edgeT = e;
+      s.edgeB = e;
       s.top = s.geoTop;
       s.bottom = s.geoBottom;
+      s.minOff = 0;
+      s.maxOff = H - s.top - s.bottom;
       showPreview();
       return 'added';
     }
-    const canMatch = !!(S && s.prevPx && curPx);
-    if (canMatch && S.fixedBands(s.prevPx, curPx, W, H, s.x0, s.x1, 0.45).same) return 'same';
+    const canMatch = !!(S && s.first.px && curPx);
+    let noEst = false;
     if (s.retarget) {
-      // 换了跟随的框，而且框已经滚过一段：不知道它原来在哪，靠画面对齐
+      // 换了跟随的框，而且框可能已经滚过一段：不知道它原来在哪，完全靠画面对齐
       s.retarget = false;
-      if (s.moved || s.rows !== s.prev.height || !canMatch) {
-        s.prev = frameC;
-        s.prevPx = curPx;
-        s.prevPos = pos;
-        return 'same';
-      }
-      s.prevPos = pos; // 不知道原来的位置，下面完全靠画面
-      s.noEst = true;
+      if (s.moved || !canMatch) return 'same';
+      noEst = true;
     }
-    const noEst = !!s.noEst;
-    const est = noEst ? null : (pos - s.prevPos) * k;
-    s.noEst = false;
-    if (est != null && est < 0.5 && !canMatch) return 'same';
-    // 第一次真的滚动时，找出不动的顶栏/底栏（框外面的部分，或者框里固定的标题栏、盖在内容上的输入框）
-    let al = null;
     if (!s.moved) {
+      const est = noEst ? null : (pos - s.edgeB.pos) * k;
       let top = s.geoTop;
       let bottom = s.geoBottom;
+      let al = null;
       if (canMatch) {
-        const f = S.fixedBands(s.prevPx, curPx, W, H, s.x0, s.x1, 0.45);
+        const f = S.fixedBands(s.first.px, curPx, W, H, s.x0, s.x1, 0.45);
+        if (f.same) return est != null && Math.abs(est) >= 2 ? 'stale' : 'same';
         top = Math.max(top, f.top);
         bottom = Math.max(bottom, f.bottom);
         if (top + bottom > H * 0.7) {
           top = s.geoTop;
           bottom = s.geoBottom;
         }
-        al = S.align(s.prevPx, curPx, W, H, s.x0, s.x1, top, bottom, est);
+        al = S.align(s.first.px, curPx, W, H, s.x0, s.x1, top, bottom, est, true);
         if (al.good && al.offset === 0) return 'same';
         if (al.good && (al.lead || al.trail)) {
+          // 开头/结尾对不上的几行是盖在内容上的栏（比如带渐变的输入框），算进不动的栏里
           const lead = al.lead <= H * 0.3 ? al.lead : 0;
           const trail = al.trail <= H * 0.3 ? al.trail : 0;
           if (lead || trail) {
             top += lead;
             bottom += trail;
-            al = S.align(s.prevPx, curPx, W, H, s.x0, s.x1, top, bottom, est);
+            al = S.align(s.first.px, curPx, W, H, s.x0, s.x1, top, bottom, est, true);
           }
         }
-      }
+      } else if (est == null || Math.abs(est) < 0.5) return 'same';
       s.moved = true;
       s.top = top;
       s.bottom = bottom;
@@ -1225,45 +1219,166 @@
         const f = document.createElement('canvas');
         f.width = W;
         f.height = bottom;
-        f.getContext('2d').drawImage(s.prev, 0, H - bottom, W, bottom, 0, 0, W, bottom);
+        f.getContext('2d').drawImage(s.first.c, 0, H - bottom, W, bottom, 0, 0, W, bottom);
         s.footer = f;
         s.rows -= bottom;
       }
-      if (s.split && s.prevPx) {
+      s.minOff = 0;
+      s.maxOff = H - top - bottom;
+      if (s.split && s.first.px) {
         const y = Math.max(0, H - bottom - 1);
         const x = s.x0 > 0 ? Math.floor(s.x0 / 2) : Math.min(W - 1, Math.floor((s.x1 + W) / 2));
         const i = (y * W + x) * 4;
-        s.fill = `rgb(${s.prevPx[i]},${s.prevPx[i + 1]},${s.prevPx[i + 2]})`;
+        s.fill = `rgb(${s.first.px[i]},${s.first.px[i + 1]},${s.first.px[i + 2]})`;
       }
-    } else if (canMatch) al = S.align(s.prevPx, curPx, W, H, s.x0, s.x1, s.top, s.bottom, est);
+      return place(frameC, curPx, pos, s.edgeB, al, est, noEst, canMatch);
+    }
+    // 估计这一张在哪：在已截范围里面就什么都不用做
+    const Pest = s.edgeB.P + (pos - s.edgeB.pos) * k;
+    let ref;
+    if (Pest > s.edgeB.P + 0.5) ref = s.edgeB;
+    else if (Pest < s.edgeT.P - 0.5) ref = s.edgeT;
+    else return 'inside';
+    const est = Pest - ref.P;
+    const al = canMatch ? S.align(ref.px, curPx, W, H, s.x0, s.x1, s.top, s.bottom, est, true) : null;
+    return place(frameC, curPx, pos, ref, al, est, false, canMatch);
+  }
+
+  // 按对齐结果把这一张放到位置上：超出下边的行接在下面，超出上边的行加在上面
+  function place(frameC, curPx, pos, ref, al, est, noEst, canMatch) {
+    const s = ui.scroll;
+    const k = ui.scale;
+    const H = frameC.height;
     const span = H - s.top - s.bottom;
     if (span < 4) return 'same';
-    let d;
+    let o;
     let far = false;
     if (al && al.good) {
-      d = al.offset;
-      if (d < 1) return 'same'; // 没有新内容
+      o = al.offset;
+      if (o === 0) return est != null && Math.abs(est) >= 2 ? 'stale' : 'same';
     } else if (est == null) {
       return 'far';
-    } else if (est < 0.5) {
+    } else if (al && al.informative >= 6 && !s.guessOk && Math.abs(est) < span - 4) {
+      // 应该和已截的那张重叠，画面却对不上：多半是页面还没画好，等一下再截，别瞎猜位置
+      return 'unsure';
+    } else if (Math.abs(est) < 0.5) {
       return 'same';
-    } else if (est < span - 4) {
-      d = canMatch ? S.bestOffset(s.prevPx, curPx, W, H, s.x0, s.x1, s.top, s.bottom, est, Math.max(4, Math.round(6 * k))).offset : Math.round(est);
+    } else if (Math.abs(est) < span - 4) {
+      o = canMatch && est > 0 ? S.bestOffset(ref.px, curPx, frameC.width, H, s.x0, s.x1, s.top, s.bottom, est, Math.max(4, Math.round(6 * k))).offset : Math.round(est);
     } else {
-      // 和上一张完全接不上：一次滚过了一整屏以上
+      // 和最近一张完全接不上：一次滚过了一整屏以上
       if (canMatch && !s.allowFar) return 'far';
-      d = span;
+      o = est > 0 ? span : -span;
       far = true;
     }
-    d = Math.max(1, Math.min(span, d));
-    if (s.rows + d + (s.footer ? s.footer.height : 0) > MAX_DEVICE_HEIGHT) {
-      d = MAX_DEVICE_HEIGHT - s.rows - (s.footer ? s.footer.height : 0);
-      s.full = true;
-      if (d < 1) return 'same';
+    if (!far && ref.c !== s.first.c && s.first.px && ref.px && curPx) checkBands(frameC, curPx, ref, o);
+    const P = ref.P + o;
+    const edge = { c: frameC, px: curPx, P, pos: al && al.good && !noEst ? ref.pos + o / k : pos };
+    const span2 = H - s.top - s.bottom;
+    const footH = s.footer ? s.footer.height : 0;
+    let added = false;
+    if (P + span2 > s.maxOff) {
+      let d = P + span2 - Math.max(s.maxOff, P);
+      if (s.rows + d + footH > MAX_DEVICE_HEIGHT) {
+        d = MAX_DEVICE_HEIGHT - s.rows - footH;
+        s.full = true;
+      }
+      if (d >= 1) {
+        appendRows(frameC, d);
+        s.maxOff = P + span2;
+        s.edgeB = edge;
+        added = true;
+      }
     }
+    if (P < s.minOff && !s.full) {
+      let d = Math.min(s.minOff, P + span2) - P;
+      if (s.rows + d + footH > MAX_DEVICE_HEIGHT) {
+        d = MAX_DEVICE_HEIGHT - s.rows - footH;
+        s.full = true;
+      }
+      if (d >= 1) {
+        prependRows(frameC, d);
+        s.minOff = P;
+        s.edgeT = edge;
+        added = true;
+      }
+    }
+    if (!added) {
+      // 滚动位置说已经到了没截过的地方，画面却还是截过的样子：页面还没画好，等一下再截
+      if (est != null && !far) {
+        const Pe = ref.P + est;
+        if (Pe + span > s.maxOff + 2 || Pe < s.minOff - 2) return 'stale';
+      }
+      return 'inside';
+    }
+    showPreview(P < 0 && s.edgeT === edge);
+    return 'added';
+  }
+
+  // 开始时把“两张里一模一样的行”当成了不动的栏，但其中挨着内容的几行可能只是碰巧一样的空白内容。
+  // 每接一张就验证一次：上一张这几行和第一张不一样、却和新的一张里同一位置的内容一样，说明它们是内容，栏要缩回去
+  function sameRow(a, ya, b, yb, W, x0, x1) {
+    const n = Math.min(160, x1 - x0);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + Math.floor(((x1 - x0) * i) / n);
+      const ia = (ya * W + x) * 4;
+      const ib = (yb * W + x) * 4;
+      if (a[ia] !== b[ib] || a[ia + 1] !== b[ib + 1] || a[ia + 2] !== b[ib + 2]) return false;
+    }
+    return true;
+  }
+
+  function checkBands(frameC, curPx, ref, o) {
+    const s = ui.scroll;
+    const W = frameC.width;
+    const H = frameC.height;
+    const F = s.first.px;
+    if (o > 0 && ref === s.edgeB && s.footer) {
+      let m = 0;
+      while (m < s.bottom - s.geoBottom && m < o) {
+        const yr = H - s.bottom + m;
+        const yc = yr - o;
+        if (yc < s.top || sameRow(ref.px, yr, F, yr, W, s.x0, s.x1) || !sameRow(ref.px, yr, curPx, yc, W, s.x0, s.x1)) break;
+        m++;
+      }
+      if (m > 0) {
+        s.bottom -= m;
+        s.maxOff += m;
+        const f = document.createElement('canvas');
+        f.width = W;
+        f.height = s.bottom;
+        if (s.bottom > 0) f.getContext('2d').drawImage(s.first.c, 0, H - s.bottom, W, s.bottom, 0, 0, W, s.bottom);
+        s.footer = s.bottom > 0 ? f : null;
+        // 这几行（上一张的）就是紧接在已截内容下面的内容
+        appendRows(ref.c, m, H - s.bottom - m);
+      }
+    } else if (o < 0 && ref === s.edgeT) {
+      let m = 0;
+      while (m < s.top - s.geoTop && m < -o) {
+        const yr = s.top - 1 - m;
+        const yc = yr - o;
+        if (yc >= H - s.bottom || sameRow(ref.px, yr, F, yr, W, s.x0, s.x1) || !sameRow(ref.px, yr, curPx, yc, W, s.x0, s.x1)) break;
+        m++;
+      }
+      if (m > 0) {
+        // 拼接图里顶栏最下面这几行换成上一张同一位置的内容，内容就往上多了 m 行
+        const ctx = s.canvas.getContext('2d');
+        ctx.drawImage(ref.c, s.x0, s.top - m, s.x1 - s.x0, m, s.x0, s.top - m, s.x1 - s.x0, m);
+        s.top -= m;
+        s.edgeT.P -= m;
+        if (s.edgeB !== s.edgeT) s.edgeB.P -= m;
+        s.minOff -= m;
+      }
+    }
+  }
+
+  // 新的一张最下面 d 行（底栏上面）接到拼接图下面
+  function appendRows(frameC, d, from) {
+    const s = ui.scroll;
+    const W = frameC.width;
+    const srcY = from != null ? from : frameC.height - s.bottom - d;
     ensureHeight(s, s.rows + d);
     const ctx = s.canvas.getContext('2d');
-    const srcY = H - s.bottom - d;
     // 只有在滚的那个框所在的几列会变长；另一边保持第一张的样子，下面用它的底色补上
     if (s.split) {
       ctx.fillStyle = s.fill;
@@ -1272,12 +1387,29 @@
     }
     ctx.drawImage(frameC, s.x0, srcY, s.x1 - s.x0, d, s.x0, s.rows, s.x1 - s.x0, d);
     s.rows += d;
-    s.prev = frameC;
-    s.prevPx = curPx;
-    // 记下这张图实际对应的位置（按画面算出来的，比读到的滚动位置可靠）
-    s.prevPos = al && al.good && !far && !noEst ? s.prevPos + d / k : pos;
-    showPreview();
-    return 'added';
+  }
+
+  // 新的一张最上面 d 行（顶栏下面）加到拼接图上面：滚动的几列整体往下挪，顶栏和另一边不动
+  function prependRows(frameC, d) {
+    const s = ui.scroll;
+    const old = s.canvas;
+    const W = old.width;
+    const grown = document.createElement('canvas');
+    grown.width = W;
+    grown.height = Math.min(MAX_DEVICE_HEIGHT, Math.max(s.rows + d, old.height + d));
+    const ctx = grown.getContext('2d');
+    ctx.drawImage(old, 0, 0, W, s.rows, 0, 0, W, s.rows);
+    const body = s.rows - s.top;
+    if (body > 0) ctx.drawImage(old, s.x0, s.top, s.x1 - s.x0, body, s.x0, s.top + d, s.x1 - s.x0, body);
+    if (s.split) {
+      ctx.fillStyle = s.fill;
+      if (s.x0 > 0) ctx.fillRect(0, s.rows, s.x0, d);
+      if (s.x1 < W) ctx.fillRect(s.x1, s.rows, W - s.x1, d);
+    }
+    ctx.drawImage(frameC, s.x0, s.top, s.x1 - s.x0, d, s.x0, s.top, s.x1 - s.x0, d);
+    s.clip.replaceChild(grown, old);
+    s.canvas = grown;
+    s.rows += d;
   }
 
   async function settle() {
@@ -1299,12 +1431,15 @@
       const after = getPos(s.target);
       if (Math.abs(after - before) > 0.5 && tryNo < 2) continue; // 截图时还在滚
       s.allowFar = !!opts.allowFar;
+      s.guessOk = tryNo >= 1;
       result = addFrame(cropFrame(shot.img, shot.scale), after);
       s.allowFar = false;
+      s.guessOk = false;
+      if (result === 'unsure') continue;
       // 位置变了但画面一样：多半是页面还没画好，再等等
-      if (result === 'same' && Math.abs(after - s.prevPos) * ui.scale >= 2 && tryNo < 1 && !s.stuckAt) continue;
+      if (result === 'stale' && tryNo < 1 && !s.stuckAt) continue;
       // 滚动位置一直变、画面却一直不变（有的网页会这样）：记下来，之后不再反复等
-      if (result === 'same' && Math.abs(after - s.prevPos) * ui.scale >= 2) s.stuckAt = after;
+      if (result === 'stale') s.stuckAt = after;
       else if (result === 'added') s.stuckAt = 0;
       return result;
     }
@@ -1324,25 +1459,29 @@
       do {
         s.pending = false;
         if (s.full) break;
-        if (!s.prev) {
+        if (!s.first) {
           if ((await shoot()) == null) return;
         } else {
           let r = s.retarget ? await shoot() : null;
           if (r === null && (!ui || ui.scroll !== s)) return;
-          // 一步一步滚过去补上空隙：每步不超过大半屏，保证前后两张有重叠
+          // 一步一步滚过去补上空隙：每步不超过大半屏，保证和已截的最上/最下那张有重叠。
+          // 往下超出就从最下面那张往下补，往上超出就从最上面那张往上补
           const userPos = getPos(s.target);
           let moved = false;
           for (let guard = 0; guard < 400 && ui && ui.scroll === s && !s.full; guard++) {
-            const H = s.prev.height;
+            const H = s.first.c.height;
             const span = s.moved ? H - s.top - s.bottom : Math.max(1, H - s.geoTop - s.geoBottom);
             const step = Math.max(8, (span * 0.6) / ui.scale);
-            if (userPos - s.prevPos <= step) break;
-            const before = s.prevPos;
-            setPos(s.target, s.prevPos + step);
+            const down = userPos - s.edgeB.pos > step;
+            const up = !down && s.edgeT.pos - userPos > step;
+            if (!down && !up) break;
+            const before = down ? s.edgeB.pos : s.edgeT.pos;
+            setPos(s.target, down ? before + step : Math.max(0, before - step));
             moved = true;
             r = await shoot({ allowFar: true });
             if (r == null) return;
-            if (s.prevPos <= before + 0.5) break; // 没有前进（页面不让滚到那里），别死循环
+            const now = down ? s.edgeB.pos : s.edgeT.pos;
+            if (down ? now <= before + 0.5 : now >= before - 0.5) break; // 没有前进（页面不让滚到那里），别死循环
           }
           if (!ui || ui.scroll !== s) return;
           if (moved) setPos(s.target, userPos);
