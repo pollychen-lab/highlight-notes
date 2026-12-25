@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "default_locale": "en",
   "description": "__MSG_extDescription__",
   "icons": {
@@ -46,7 +46,8 @@
         "lib/i18n.js",
         "lib/core.js",
         "content/anchor.js",
-        "content/content.js"
+        "content/content.js",
+        "content/shot.js"
       ],
       "css": [
         "content/content.css"

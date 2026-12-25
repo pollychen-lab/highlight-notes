@@ -125,6 +125,36 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .catch((error) => sendResponse({ ok: false, error: String(error && error.message ? error.message : error) }));
     return true;
   }
+  if (msg.type === 'shotStart') {
+    startShot()
+      .then((result) => sendResponse(result))
+      .catch((error) => sendResponse({ ok: false, error: String(error && error.message ? error.message : error) }));
+    return true;
+  }
+  if (msg.type === 'shotCaptureVisible' && sender.tab && sender.frameId === 0) {
+    captureTab(sender.tab)
+      .then((dataUrl) => sendResponse({ dataUrl }))
+      .catch((error) => sendResponse({ error: String(error && error.message ? error.message : error) }));
+    return true;
+  }
+  if (msg.type === 'shotDone' && sender.tab && sender.frameId === 0 && typeof msg.dataUrl === 'string' && msg.dataUrl.startsWith('data:image/png')) {
+    pendingShot = { tabId: sender.tab.id, dataUrl: msg.dataUrl, at: Date.now() };
+    chrome.sidePanel.open({ tabId: sender.tab.id }).catch(() => {});
+    chrome.sidePanel
+      .setOptions({ tabId: sender.tab.id, path: 'screenshot/editor.html', enabled: true })
+      .then(() => {
+        chrome.runtime.sendMessage({ type: 'shotReady', tabId: sender.tab.id }).catch(() => {});
+        sendResponse({ ok: true });
+      })
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg.type === 'shotTake' && Number.isInteger(msg.tabId)) {
+    const shot = pendingShot && pendingShot.tabId === msg.tabId && Date.now() - pendingShot.at < 120000 ? pendingShot : null;
+    if (shot) pendingShot = null;
+    sendResponse({ dataUrl: shot ? shot.dataUrl : null });
+    return;
+  }
   if (msg.type === 'closeScreenshotEditor' && Number.isInteger(msg.tabId)) {
     chrome.sidePanel.setOptions({ tabId: msg.tabId, path: 'sidepanel/sidepanel.html' }).then(() => sendResponse({ ok: true }));
     return true;
@@ -138,6 +168,34 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 });
+
+let pendingShot = null;
+let lastCapture = 0;
+let captureChain = Promise.resolve();
+
+// Chrome 限制每秒最多截两次屏，所以排队并留出间隔
+function captureTab(tab) {
+  const run = captureChain.then(async () => {
+    const wait = lastCapture + 560 - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    const [current] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
+    if (!current || current.id !== tab.id) throw new Error(HN.t('shotTabChanged'));
+    lastCapture = Date.now();
+    return chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+  });
+  captureChain = run.catch(() => {});
+  return run;
+}
+
+async function startShot() {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!tab || !Number.isInteger(tab.id) || !/^(https?|file):/.test(tab.url || '')) {
+    return { ok: false, error: 'screenshotUnavailable' };
+  }
+  const res = await chrome.tabs.sendMessage(tab.id, { type: 'shotSelect' }, { frameId: 0 }).catch(() => null);
+  if (!res || !res.ok) return { ok: false, error: 'shotReload' };
+  return { ok: true };
+}
 
 async function openScreenshotEditor() {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });

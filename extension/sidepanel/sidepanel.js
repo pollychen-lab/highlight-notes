@@ -376,7 +376,7 @@ $('aiAll').addEventListener('click', async () => {
 });
 $('openOptions').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('screenshot').addEventListener('click', async () => {
-  const result = await chrome.runtime.sendMessage({ type: 'openScreenshotEditor' }).catch(() => null);
+  const result = await chrome.runtime.sendMessage({ type: 'shotStart' }).catch(() => null);
   if (!result || !result.ok) toast(T(result && result.error ? result.error : 'screenshotUnavailable'));
   $('morePop').classList.remove('show');
 });
