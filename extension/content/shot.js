@@ -1418,6 +1418,21 @@
     await sleep(120);
   }
 
+  // 补空隙时的一步：截到的画面接上了（最上/最下那张往前走了）就返回 true；
+  // 没接上就等一会儿再截，最多等四次；页面根本没滚到那里就马上返回 false
+  async function stepShot(down, before) {
+    const s = ui.scroll;
+    for (let wait = 0; wait < 4; wait++) {
+      if (wait) await sleep(250 * wait);
+      const r = await shoot();
+      if (r == null) return null;
+      const now = down ? s.edgeB.pos : s.edgeT.pos;
+      if (down ? now > before + 0.5 : now < before - 0.5) return true;
+      if (Math.abs(getPos(s.target) - before) < 0.5) return false;
+    }
+    return false;
+  }
+
   // 截一张接上去。截图那一刻滚动位置还在变、或者画面还没刷新（和上一张一样），就等一下再截
   async function shoot(opts = {}) {
     const s = ui.scroll;
@@ -1465,30 +1480,40 @@
           let r = s.retarget ? await shoot() : null;
           if (r === null && (!ui || ui.scroll !== s)) return;
           // 一步一步滚过去补上空隙：每步不超过大半屏，保证和已截的最上/最下那张有重叠。
-          // 往下超出就从最下面那张往下补，往上超出就从最上面那张往上补
+          // 往下超出就从最下面那张往下补，往上超出就从最上面那张往上补。
+          // 很长的页面滚动后要过一会儿才画好：这一步没接上就多等一会儿再截，绝不把隔得很远的两张硬拼在一起
           const userPos = getPos(s.target);
           let moved = false;
-          for (let guard = 0; guard < 400 && ui && ui.scroll === s && !s.full; guard++) {
-            const H = s.first.c.height;
-            const span = s.moved ? H - s.top - s.bottom : Math.max(1, H - s.geoTop - s.geoBottom);
-            const step = Math.max(8, (span * 0.6) / ui.scale);
-            const down = userPos - s.edgeB.pos > step;
-            const up = !down && s.edgeT.pos - userPos > step;
-            if (!down && !up) break;
-            const before = down ? s.edgeB.pos : s.edgeT.pos;
-            setPos(s.target, down ? before + step : Math.max(0, before - step));
-            moved = true;
-            r = await shoot({ allowFar: true });
-            if (r == null) return;
-            const now = down ? s.edgeB.pos : s.edgeT.pos;
-            if (down ? now <= before + 0.5 : now >= before - 0.5) break; // 没有前进（页面不让滚到那里），别死循环
+          for (let round = 0; round < 2 && r !== 'done'; round++) {
+            for (let guard = 0; guard < 400 && ui && ui.scroll === s && !s.full; guard++) {
+              const H = s.first.c.height;
+              const span = s.moved ? H - s.top - s.bottom : Math.max(1, H - s.geoTop - s.geoBottom);
+              const step = Math.max(8, (span * 0.6) / ui.scale);
+              const down = userPos - s.edgeB.pos > step;
+              const up = !down && s.edgeT.pos - userPos > step;
+              if (!down && !up) break;
+              const before = down ? s.edgeB.pos : s.edgeT.pos;
+              setPos(s.target, down ? before + step : Math.max(0, before - step));
+              moved = true;
+              const got = await stepShot(down, before);
+              if (got == null) return;
+              if (!got) break; // 页面不让滚到那里，或者一直没画好
+            }
+            if (!ui || ui.scroll !== s) return;
+            if (moved) setPos(s.target, userPos);
+            // 停下的位置还在已截范围外面，就等到画面接上为止（最多等几次）
+            for (let wait = 0; wait < 4; wait++) {
+              if (wait) await sleep(250 * wait);
+              r = await shoot();
+              if (r == null) return;
+              const p = getPos(s.target);
+              if (r !== 'far' && p <= s.edgeB.pos + 0.5 && p >= s.edgeT.pos - 0.5) break;
+              if (r === 'same' && !moved) break;
+            }
+            if (r !== 'far') r = 'done';
           }
-          if (!ui || ui.scroll !== s) return;
-          if (moved) setPos(s.target, userPos);
-          r = await shoot();
-          if (r == null) return;
           if (r === 'far') {
-            // 还是接不上：直接接在后面（中间可能缺一点，但不会重复）
+            // 实在接不上（页面一直不让中间那段画出来）：只好接在后面，中间会缺一段
             if ((await shoot({ allowFar: true })) == null) return;
           }
         }
