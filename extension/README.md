@@ -28,7 +28,7 @@ The extension follows Chrome's display language: Chinese if Chrome is in any Chi
 | Find a note | Search at the top of the side panel; click a tag or colour to filter |
 | Go back to the source | Click the note's title or ↗; the page opens and scrolls to the spot |
 | Reuse | ⧉ copies a note as a Markdown quote; **Copy Markdown** copies the list; **More** exports Markdown or a JSON backup and imports a backup |
-| Screenshot | **More → Screenshot & annotate** captures the visible screen or stitches a scrolling full-page screenshot. Crop it, add arrows, text, mosaic, rectangles, ellipses or brush strokes, then save a PNG |
+| Screenshot | The **📷 Screenshot** button next to Pen lets you choose an area of the page, or scroll to stitch a long screenshot. Add arrows, text, mosaic, rectangles, ellipses or brush strokes right on the page, then copy or save a PNG |
 
 Default colour meanings: yellow = key point, green = agree / idea, blue = concept / fact, pink = question / to check. Change them in Settings.
 
@@ -79,7 +79,7 @@ All notes stay in Chrome on this computer (`chrome.storage.local`). Screenshot c
 | 找笔记 | 侧边栏顶部搜索，点标签或颜色筛选 |
 | 回到原文 | 点笔记的标题或 ↗，会打开网页并滚动到那一处 |
 | 再次使用 | ⧉ 复制为 Markdown 引用；「复制 Markdown」复制当前列表；「更多」里可以导出 Markdown、导出 / 导入 JSON 备份 |
-| 截图 | 「更多 → 截图和标注」可截取当前屏幕或滚动拼接整页截图。裁剪后可以添加箭头、文字、马赛克、矩形、椭圆或画笔标记，再保存为 PNG |
+| 截图 | 点画笔旁边的「📷 截图」，框选网页上的一块区域，也可以滚动拼成长截图。直接在网页上加箭头、文字、马赛克、矩形、椭圆或画笔标记，再复制或保存为 PNG |
 
 颜色默认含义：黄 = 重点，绿 = 认同 / 想法，蓝 = 概念 / 知识，粉 = 疑问 / 待查。可以在设置里改。
 

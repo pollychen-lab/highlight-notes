@@ -32,6 +32,7 @@ async function loadAll() {
   notes = await HN.store.list();
   settings = await HN.store.settings(); // also picks the interface language
   HN.applyI18n(document);
+  if (typeof fitFooter === "function") fitFooter();
   document.title = T('appName');
   const { aiKeys = {}, aiKey: legacyAiKey } = await chrome.storage.local.get(['aiKeys', 'aiKey']);
   const aiKey = aiKeys[settings.aiProvider || 'anthropic'] || (settings.aiProvider === 'openai' ? '' : legacyAiKey);
@@ -378,8 +379,16 @@ $('openOptions').addEventListener('click', () => chrome.runtime.openOptionsPage(
 $('screenshot').addEventListener('click', async () => {
   const result = await chrome.runtime.sendMessage({ type: 'shotStart' }).catch(() => null);
   if (!result || !result.ok) toast(T(result && result.error ? result.error : 'screenshotUnavailable'));
-  $('morePop').classList.remove('show');
 });
+// 截图、画笔两个按钮：侧边栏宽度放不下文字时只显示图标
+function fitFooter() {
+  const f = document.querySelector('footer');
+  if (!f) return;
+  f.classList.remove('compact');
+  if (f.scrollWidth > f.clientWidth + 1) f.classList.add('compact');
+}
+if (typeof ResizeObserver === 'function') new ResizeObserver(fitFooter).observe(document.querySelector('footer'));
+window.addEventListener('resize', fitFooter);
 $('pen').addEventListener('click', async () => {
   if (!activeTab) return;
   const res = await chrome.tabs.sendMessage(activeTab.id, { type: 'togglePen' }, { frameId: 0 }).catch(() => null);

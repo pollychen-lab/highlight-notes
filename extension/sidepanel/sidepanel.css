@@ -66,6 +66,11 @@ footer button:hover, .edit button:hover { background: var(--bg); color: var(--fg
 /* 深色主按钮：悬停时保持深底浅字，只略微变色，文字始终看得清 */
 footer .primary:hover, .edit .primary:hover { background: var(--fg); color: var(--card); border-color: var(--fg); opacity: 0.82; }
 footer .primary, .edit .primary { background: var(--fg); color: var(--card); border-color: var(--fg); margin-left: auto; }
+/* 截图和画笔并排放在右边；侧边栏太窄放不下时只显示图标，鼠标悬停看文字 */
+footer .tool + .tool { margin-left: 0; }
+footer .tool { white-space: nowrap; }
+footer.compact .tool .lbl { display: none; }
+footer.compact .tool { padding: 4px 8px; }
 .menu { position: relative; }
 .menu-pop { display: none; position: absolute; bottom: 32px; left: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px; box-shadow: 0 8px 20px rgba(0,0,0,.15); min-width: 170px; z-index: 5; }
 .menu-pop.show { display: block; }
