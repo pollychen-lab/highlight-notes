@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "default_locale": "en",
   "description": "__MSG_extDescription__",
   "icons": {
@@ -47,6 +47,9 @@
         "lib/core.js",
         "content/anchor.js",
         "content/content.js",
+        "lib/shotmarks.js",
+        "lib/shotdraw.js",
+        "lib/shotstitch.js",
         "content/shot.js"
       ],
       "css": [

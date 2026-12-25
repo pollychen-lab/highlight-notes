@@ -138,7 +138,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
   if (msg.type === 'shotDone' && sender.tab && sender.frameId === 0 && typeof msg.dataUrl === 'string' && msg.dataUrl.startsWith('data:image/png')) {
-    pendingShot = { tabId: sender.tab.id, dataUrl: msg.dataUrl, at: Date.now() };
+    pendingShot = { tabId: sender.tab.id, dataUrl: msg.dataUrl, marks: Array.isArray(msg.marks) ? msg.marks.slice(0, 500) : [], at: Date.now() };
     chrome.sidePanel.open({ tabId: sender.tab.id }).catch(() => {});
     chrome.sidePanel
       .setOptions({ tabId: sender.tab.id, path: 'screenshot/editor.html', enabled: true })
@@ -152,7 +152,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'shotTake' && Number.isInteger(msg.tabId)) {
     const shot = pendingShot && pendingShot.tabId === msg.tabId && Date.now() - pendingShot.at < 120000 ? pendingShot : null;
     if (shot) pendingShot = null;
-    sendResponse({ dataUrl: shot ? shot.dataUrl : null });
+    sendResponse({ dataUrl: shot ? shot.dataUrl : null, marks: shot ? shot.marks : [] });
     return;
   }
   if (msg.type === 'closeScreenshotEditor' && Number.isInteger(msg.tabId)) {

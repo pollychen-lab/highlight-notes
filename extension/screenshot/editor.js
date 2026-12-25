@@ -1,5 +1,6 @@
 const HN = globalThis.HN;
 const Marks = globalThis.HNMarks;
+const Draw = globalThis.HNDraw;
 const $ = (id) => document.getElementById(id);
 const imageCanvas = $('image');
 const imageContext = imageCanvas.getContext('2d', { willReadFrequently: true });
@@ -11,6 +12,8 @@ let tool = 'crop';
 let pointerStart = null;
 let path = [];
 let pointerDown = false;
+let selected = -1; // 选中的标记，可以拖动
+let dragMode = null;
 
 // 原图一直保留；裁剪和每个标记都只是记录，画面每次按记录重画。
 // 所以任何一个标记都能单独删掉，撤销/重做也只是在记录之间来回切换。
@@ -26,11 +29,12 @@ function say(key, ...args) {
 
 function setTool(name) {
   tool = name;
+  selected = -1;
   document.querySelectorAll('[data-tool]').forEach((button) => button.classList.toggle('active', button.dataset.tool === name));
   overlayCanvas.style.cursor = name === 'text' ? 'text' : name === 'eraser' ? 'pointer' : 'crosshair';
   $('hint').hidden = false;
   $('hint').textContent = HN.t(name === 'eraser' ? 'shotEraserHint' : 'screenshotSelectHint');
-  clearOverlay();
+  render();
 }
 
 function snapshot() {
@@ -47,6 +51,7 @@ function commit() {
 
 function restore(index) {
   historyIndex = index;
+  selected = -1;
   doc = JSON.parse(history[index]);
   render();
 }
@@ -91,74 +96,13 @@ function currentStyle() {
   return { color: $('color').value, width: Number($('brushSize').value) * displayScale() };
 }
 
-function applyStyle(ctx, m) {
-  ctx.strokeStyle = m.color;
-  ctx.fillStyle = m.color;
-  ctx.lineWidth = m.width;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
+function view() {
+  return { ox: doc.crop.x, oy: doc.crop.y, s: 1 };
 }
 
+// 和网页上的截图框用同一套画法
 function drawMark(ctx, m) {
-  ctx.save();
-  ctx.translate(-doc.crop.x, -doc.crop.y);
-  applyStyle(ctx, m);
-  if (m.type === 'brush') {
-    ctx.beginPath();
-    ctx.moveTo(m.points[0].x, m.points[0].y);
-    if (m.points.length === 1) ctx.lineTo(m.points[0].x + 0.1, m.points[0].y);
-    m.points.slice(1).forEach((p) => ctx.lineTo(p.x, p.y));
-    ctx.stroke();
-  } else if (m.type === 'text') {
-    ctx.font = `${m.size}px sans-serif`;
-    ctx.textBaseline = 'top';
-    String(m.text)
-      .split('\n')
-      .forEach((line, index) => ctx.fillText(line, m.x, m.y + index * m.size * 1.25));
-  } else if (m.type === 'mosaic') {
-    ctx.restore();
-    drawMosaic(ctx, m);
-    return;
-  } else {
-    const { from, to } = m;
-    const width = to.x - from.x;
-    const height = to.y - from.y;
-    ctx.beginPath();
-    if (m.type === 'rectangle') ctx.rect(from.x, from.y, width, height);
-    if (m.type === 'ellipse') ctx.ellipse(from.x + width / 2, from.y + height / 2, Math.abs(width / 2), Math.abs(height / 2), 0, 0, Math.PI * 2);
-    if (m.type === 'arrow') {
-      const angle = Math.atan2(height, width);
-      const head = Math.max(12, m.width * 3);
-      ctx.moveTo(from.x, from.y);
-      ctx.lineTo(to.x, to.y);
-      ctx.lineTo(to.x - head * Math.cos(angle - Math.PI / 6), to.y - head * Math.sin(angle - Math.PI / 6));
-      ctx.moveTo(to.x, to.y);
-      ctx.lineTo(to.x - head * Math.cos(angle + Math.PI / 6), to.y - head * Math.sin(angle + Math.PI / 6));
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-// 马赛克按当前画面（已经画上的内容）现算，删掉它画面就恢复
-function drawMosaic(ctx, m) {
-  const b = Marks.bounds(m);
-  const left = Math.max(0, Math.round(b.x - doc.crop.x));
-  const top = Math.max(0, Math.round(b.y - doc.crop.y));
-  const right = Math.min(imageCanvas.width, Math.round(b.x + b.w - doc.crop.x));
-  const bottom = Math.min(imageCanvas.height, Math.round(b.y + b.h - doc.crop.y));
-  const width = right - left;
-  const height = bottom - top;
-  if (width < 1 || height < 1) return;
-  const block = Math.max(4, Math.round(m.block || 8));
-  const small = document.createElement('canvas');
-  small.width = Math.max(1, Math.ceil(width / block));
-  small.height = Math.max(1, Math.ceil(height / block));
-  small.getContext('2d').drawImage(imageCanvas, left, top, width, height, 0, 0, small.width, small.height);
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(small, 0, 0, small.width, small.height, left, top, width, height);
-  ctx.restore();
+  Draw.drawMark(ctx, m, view());
 }
 
 function render() {
@@ -172,14 +116,18 @@ function render() {
   imageContext.drawImage(base, x, y, w, h, 0, 0, w, h);
   doc.marks.forEach((m) => drawMark(imageContext, m));
   clearOverlay();
+  if (selected >= 0 && doc.marks[selected]) Draw.decorate(overlayContext, doc.marks[selected], view(), displayScale());
   updateButtons();
 }
 
-function setBase(source) {
+function setBase(source, marks) {
   base.width = source.width;
   base.height = source.height;
   base.getContext('2d').drawImage(source, 0, 0);
-  doc = { crop: { x: 0, y: 0, w: base.width, h: base.height }, marks: [] };
+  // 在网页上先画好的标记跟着带过来，照样能拖、能删
+  const carried = Marks.clean(marks || []).map((m) => (m.type === 'text' && !m.w ? { ...m, w: Draw.measure(m.text, m.size) } : m));
+  selected = -1;
+  doc = { crop: { x: 0, y: 0, w: base.width, h: base.height }, marks: carried };
   history = [];
   historyIndex = -1;
   imageCanvas.width = 0;
@@ -189,9 +137,9 @@ function setBase(source) {
   setTool('crop');
 }
 
-async function loadDataUrl(dataUrl) {
+async function loadDataUrl(dataUrl, marks) {
   const bitmap = await createImageBitmap(await (await fetch(dataUrl)).blob());
-  setBase(bitmap);
+  setBase(bitmap, marks);
   bitmap.close();
 }
 
@@ -272,7 +220,7 @@ async function takePending() {
   if (!activeTab) return false;
   const res = await chrome.runtime.sendMessage({ type: 'shotTake', tabId: activeTab.id }).catch(() => null);
   if (!res || !res.dataUrl) return false;
-  await loadDataUrl(res.dataUrl);
+  await loadDataUrl(res.dataUrl, res.marks);
   say('');
   return true;
 }
@@ -281,11 +229,8 @@ function addText(point) {
   const text = window.prompt(HN.t('screenshotTextPrompt'));
   if (!text) return;
   const size = Math.max(16, displayScale() * 18);
-  imageContext.save();
-  imageContext.font = `${size}px sans-serif`;
-  const w = Math.max(...text.split('\n').map((line) => imageContext.measureText(line).width));
-  imageContext.restore();
-  doc.marks.push({ type: 'text', x: point.x, y: point.y, text, size, w, color: $('color').value, width: 0 });
+  doc.marks.push({ type: 'text', x: point.x, y: point.y, text, size, w: Draw.measure(text, size), color: $('color').value, width: 0 });
+  selected = doc.marks.length - 1;
   commit();
 }
 
@@ -317,6 +262,26 @@ function hoverEraser(event) {
 function startDrag(event) {
   if (imageCanvas.width === 0 || event.button > 0) return;
   const point = basePoint(event);
+  if (tool !== 'crop' && tool !== 'eraser') {
+    const tol = 6 * displayScale();
+    const sel = doc.marks[selected];
+    const id = sel ? Marks.handleAt(sel, point, tol + 3 * displayScale()) : null;
+    const i = id ? selected : Marks.hitTest(doc.marks, point, tol);
+    if (i >= 0) {
+      // 点中画好的标记：拖动它；点中箭头两端或方框四角：改形状
+      selected = i;
+      const m = doc.marks[i];
+      dragMode = id ? { kind: 'handle', id, start: point, anchor: Marks.anchorFor(m, id), moved: false } : { kind: 'move', start: point, orig: JSON.parse(JSON.stringify(m)), moved: false };
+      pointerDown = true;
+      overlayCanvas.setPointerCapture(event.pointerId);
+      render();
+      return;
+    }
+    if (selected >= 0) {
+      selected = -1;
+      render();
+    }
+  }
   if (tool === 'text') return addText(point);
   if (tool === 'eraser') {
     const i = Marks.hitTest(doc.marks, point, 6 * displayScale());
@@ -332,12 +297,36 @@ function startDrag(event) {
   path = [point];
 }
 
+function applyDrag(point) {
+  const m = doc.marks[selected];
+  if (dragMode.kind === 'move') {
+    const dx = point.x - dragMode.start.x;
+    const dy = point.y - dragMode.start.y;
+    if (Math.abs(dx) + Math.abs(dy) > 2 * displayScale()) dragMode.moved = true;
+    if (dragMode.moved) doc.marks[selected] = Marks.move(JSON.parse(JSON.stringify(dragMode.orig)), dx, dy);
+  } else {
+    if (Math.abs(point.x - dragMode.start.x) + Math.abs(point.y - dragMode.start.y) > 2 * displayScale()) dragMode.moved = true;
+    if (dragMode.moved) Marks.setHandle(m, dragMode.id, point, dragMode.anchor);
+  }
+}
+
 function moveDrag(event) {
   if (!pointerDown) {
-    if (tool === 'eraser') hoverEraser(event);
+    if (tool === 'eraser') return hoverEraser(event);
+    if (tool !== 'crop') {
+      const p = basePoint(event);
+      const sel = doc.marks[selected];
+      const onHandle = sel && Marks.handleAt(sel, p, 9 * displayScale());
+      overlayCanvas.style.cursor = onHandle ? 'grab' : Marks.hitTest(doc.marks, p, 6 * displayScale()) >= 0 ? 'move' : tool === 'text' ? 'text' : 'crosshair';
+    }
     return;
   }
   const point = basePoint(event);
+  if (dragMode) {
+    applyDrag(point);
+    render();
+    return;
+  }
   path.push(point);
   clearOverlay();
   if (tool === 'crop') {
@@ -360,6 +349,14 @@ function endDrag(event) {
   if (!pointerDown) return;
   const point = basePoint(event);
   pointerDown = false;
+  if (dragMode) {
+    applyDrag(point);
+    const moved = dragMode.moved;
+    dragMode = null;
+    if (moved) commit();
+    else render();
+    return;
+  }
   clearOverlay();
   if (tool === 'crop') return cropTo(pointerStart, point);
   const m = draftMark(point);
@@ -368,8 +365,44 @@ function endDrag(event) {
     if (b.w < 3 && b.h < 3) return; // 只是点了一下，不算标记
   }
   doc.marks.push(m);
+  selected = doc.marks.length - 1; // 刚画好的直接选中，马上可以拖
   commit();
 }
+
+function deleteSelected() {
+  if (selected < 0) return;
+  doc.marks.splice(selected, 1);
+  selected = -1;
+  commit();
+}
+
+// 选中标记后换颜色、粗细，直接改这个标记
+$('color').addEventListener('input', () => {
+  const m = doc.marks[selected];
+  if (!m || m.color === $('color').value) return;
+  m.color = $('color').value;
+  commit();
+});
+$('brushSize').addEventListener('change', () => {
+  const m = doc.marks[selected];
+  if (!m || m.type === 'text' || m.type === 'mosaic') return;
+  m.width = Number($('brushSize').value) * displayScale();
+  commit();
+});
+overlayCanvas.addEventListener('dblclick', (event) => {
+  const i = Marks.hitTest(doc.marks, basePoint(event), 6 * displayScale());
+  if (i < 0 || doc.marks[i].type !== 'text') return;
+  const m = doc.marks[i];
+  const text = window.prompt(HN.t('screenshotTextPrompt'), m.text);
+  if (text == null || text === m.text) return;
+  if (!text) doc.marks.splice(i, 1);
+  else {
+    m.text = text;
+    m.w = Draw.measure(text, m.size);
+  }
+  selected = -1;
+  commit();
+});
 
 document.querySelectorAll('[data-tool]').forEach((button) => button.addEventListener('click', () => setTool(button.dataset.tool)));
 overlayCanvas.addEventListener('pointerdown', startDrag);
@@ -382,7 +415,17 @@ overlayCanvas.addEventListener('pointerleave', () => {
 $('undo').addEventListener('click', undo);
 $('redo').addEventListener('click', redo);
 document.addEventListener('keydown', (e) => {
-  if (!(e.ctrlKey || e.metaKey) || $('editorPanel').hidden) return;
+  if ($('editorPanel').hidden) return;
+  const inField = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'color';
+  if (!inField && (e.key === 'Delete' || e.key === 'Backspace') && selected >= 0) {
+    e.preventDefault();
+    return deleteSelected();
+  }
+  if (e.key === 'Escape' && selected >= 0) {
+    selected = -1;
+    return render();
+  }
+  if (!(e.ctrlKey || e.metaKey)) return;
   const key = e.key.toLowerCase();
   if (key === 'z' && !e.shiftKey) {
     e.preventDefault();
@@ -444,4 +487,4 @@ chrome.runtime.onMessage.addListener((msg) => {
   await takePending();
 })();
 
-globalThis.__hnEditor = { get doc() { return doc; }, get historyIndex() { return historyIndex; }, get historyLength() { return history.length; }, undo, redo, load: loadDataUrl };
+globalThis.__hnEditor = { get selected() { return selected; }, get doc() { return doc; }, get historyIndex() { return historyIndex; }, get historyLength() { return history.length; }, undo, redo, load: loadDataUrl };
