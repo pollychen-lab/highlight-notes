@@ -23,6 +23,7 @@
     tagRules: '', // 每行：关键词1, 关键词2 => 标签
     aiEnabled: false,
     aiAutoTag: false,
+    aiProvider: 'anthropic',
     aiModel: 'claude-opus-5-6',
   };
 

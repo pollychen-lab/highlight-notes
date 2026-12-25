@@ -33,7 +33,8 @@ async function loadAll() {
   settings = await HN.store.settings(); // also picks the interface language
   HN.applyI18n(document);
   document.title = T('appName');
-  const { aiKey } = await chrome.storage.local.get('aiKey');
+  const { aiKeys = {}, aiKey: legacyAiKey } = await chrome.storage.local.get(['aiKeys', 'aiKey']);
+  const aiKey = aiKeys[settings.aiProvider || 'anthropic'] || (settings.aiProvider === 'openai' ? '' : legacyAiKey);
   hasKey = !!aiKey && settings.aiEnabled;
   $('aiAll').hidden = !hasKey;
   render();
@@ -381,7 +382,7 @@ $('pen').addEventListener('click', async () => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && (changes.notes || changes.settings || changes.aiKey)) loadAll();
+  if (area === 'local' && (changes.notes || changes.settings || changes.aiKey || changes.aiKeys)) loadAll();
 });
 chrome.tabs.onActivated.addListener(refreshTab);
 chrome.tabs.onUpdated.addListener((id, info) => {

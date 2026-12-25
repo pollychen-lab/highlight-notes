@@ -36,7 +36,7 @@ Default colour meanings: yellow = key point, green = agree / idea, blue = concep
 - **No API needed.** Keywords are pulled from your highlights and notes with the browser's own word segmentation (works for Chinese and English) and used as tags.
 - **Your own rules.** In Settings, a line such as `React, Vue, frontend => frontend` adds a tag whenever a keyword matches.
 - **Related notes.** When you open a page, its title, headings and text are compared with your older notes; related ones appear in the corner and in the side panel.
-- **Optional AI.** Turn it on in Settings with your own Anthropic API key, and Claude adds topic tags and a one-line summary (click ✨, or automatically after each save). Off by default. When on, the note's text, page title and URL are sent to Anthropic's API and billed to your account. Tags come back in the language of the note.
+- **Optional AI.** Turn it on in Settings, choose Anthropic or OpenAI, and enter your own API key for that provider. AI adds topic tags and a one-line summary (click ✨, or automatically after each save). Off by default. When on, the note's text, page title and URL are sent to the selected provider and billed to your account. Provider keys are stored separately in this browser. Tags come back in the language of the note.
 
 ### Privacy
 
@@ -83,7 +83,7 @@ All notes stay in Chrome on this computer (`chrome.storage.local`). No server, n
 - **不需要任何 API**：用浏览器自带的分词（中英文都可以）从划线和笔记里提取关键词作为标签。
 - **自定义规则**：在设置里写「React, Vue, 前端 => 前端」这样的规则，命中关键词就自动加标签。
 - **相关笔记**：打开网页时，插件把网页的标题、小标题和正文和你的旧笔记比对，相关的会在右下角和侧边栏里出现。
-- **可选 AI**：在设置里开启并填入你自己的 Anthropic API Key，Claude 会补充主题标签和一句话摘要（点 ✨，或每次保存后自动）。默认关闭；开启后被整理的那条笔记的文字、网页标题和网址会发送给 Anthropic API，按你的账户计费。标签用笔记本身的语言。
+- **可选 AI**：在设置里开启，选择 Anthropic 或 OpenAI，并填入对应服务商的 API Key。AI 会补充主题标签和一句话摘要（点 ✨，或每次保存后自动）。默认关闭；开启后被整理的笔记文字、网页标题和网址会发送给所选服务商，费用由你的账户承担。各服务商的 Key 分开保存在本机浏览器。标签用笔记本身的语言。
 
 ### 隐私
 
@@ -106,7 +106,7 @@ _locales/en, zh_CN       Extension name, description, shortcut names · 插件�
 background.js            Right-click menu, shortcuts, badge, AI calls · 右键菜单、快捷键、图标数字、AI 调用
 lib/i18n.js              All interface text in English and Chinese · 全部界面文字（中英）
 lib/core.js              Keywords, auto tags, related notes, Markdown, storage · 关键词、自动标签、相关笔记、Markdown、存储
-lib/ai.js                Optional Claude call (official SDK) · 可选的 Claude 调用
+lib/ai.js                Optional Anthropic and OpenAI calls · 可选的 Anthropic 和 OpenAI 调用
 lib/anthropic-sdk.js     Bundled @anthropic-ai/sdk (browser build)
 content/                 Toolbar, highlights, pen, note popover on pages · 网页里的工具条、高亮、画笔、编辑浮层
 sidepanel/               Notes side panel · 侧边栏

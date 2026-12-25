@@ -4,15 +4,38 @@ const HN = globalThis.HN;
 const T = HN.t;
 const $ = (id) => document.getElementById(id);
 const FIELDS = ['showSelectionToolbar', 'showRelatedChip', 'aiEnabled', 'aiAutoTag'];
-const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const MODELS = {
+  anthropic: [
+    ['claude-opus-5-6', 'Claude Opus 5.6'],
+    ['claude-sonnet-5-6', 'Claude Sonnet 5.6'],
+    ['claude-haiku-5-5', 'Claude Haiku 5.5'],
+  ],
+  openai: [['gpt-6-luna', 'GPT-6 Luna']],
+};
+const DEFAULT_MODELS = { anthropic: 'claude-opus-5-6', openai: 'gpt-6-luna' };
+const esc = (s) => String(s || '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 let stats = [0, 0, '0.0'];
+let keysByProvider = {};
+let currentProvider = 'anthropic';
+
+function setAiProvider(provider, model, loadKey = true) {
+  currentProvider = provider;
+  $('aiProvider').value = provider;
+  $('aiModel').innerHTML = MODELS[provider]
+    .map(([value, label]) => `<option value="${value}">${label}</option>`)
+    .join('');
+  $('aiModel').value = MODELS[provider].some(([value]) => value === model) ? model : DEFAULT_MODELS[provider];
+  $('aiKey').placeholder = provider === 'openai' ? 'sk-...' : 'sk-ant-...';
+  if (loadKey) $('aiKey').value = keysByProvider[provider] || '';
+  $('optAiPrivacy').textContent = T('optAiPrivacy', provider === 'openai' ? 'OpenAI' : 'Anthropic');
+}
 
 /** Put every text on the page into the current language, without touching what the user has typed. */
 function applyTexts() {
   HN.applyI18n(document);
   document.title = T('optTitle');
-  $('aiModel').querySelector('option[value="claude-opus-5-6"]').textContent = 'Claude Opus 5.6 ' + T('optModelDefault');
+  setAiProvider(currentProvider, $('aiModel').value, false);
   document.querySelectorAll('[data-color]').forEach((i) => (i.placeholder = T('color_' + i.dataset.color)));
   $('stats').textContent = T('optStats', ...stats);
 }
@@ -29,9 +52,14 @@ async function load() {
     .join('');
   FIELDS.forEach((f) => ($(f).checked = !!s[f]));
   $('tagRules').value = s.tagRules || '';
-  $('aiModel').value = s.aiModel || 'claude-opus-5-6';
-  const { aiKey } = await chrome.storage.local.get('aiKey');
-  $('aiKey').value = aiKey || '';
+  const stored = await chrome.storage.local.get(['aiKeys', 'aiKey']);
+  keysByProvider = stored.aiKeys || {};
+  if (stored.aiKey && !keysByProvider.anthropic) {
+    keysByProvider.anthropic = stored.aiKey;
+    await chrome.storage.local.set({ aiKeys: keysByProvider });
+    await chrome.storage.local.remove('aiKey');
+  }
+  setAiProvider(s.aiProvider || 'anthropic', s.aiModel);
   const notes = await HN.store.list();
   const sites = new Set(notes.map((n) => n.site));
   const bytes = await chrome.storage.local.getBytesInUse(null).catch(() => 0);
@@ -44,6 +72,7 @@ function collect() {
   FIELDS.forEach((f) => (s[f] = $(f).checked));
   s.language = $('language').value;
   s.tagRules = $('tagRules').value;
+  s.aiProvider = $('aiProvider').value;
   s.aiModel = $('aiModel').value;
   s.colorLabels = {};
   document.querySelectorAll('[data-color]').forEach((i) => {
@@ -54,11 +83,20 @@ function collect() {
 }
 
 async function save() {
-  await HN.store.saveSettings(collect());
   const key = $('aiKey').value.trim();
-  if (key) await chrome.storage.local.set({ aiKey: key });
-  else await chrome.storage.local.remove('aiKey');
+  if (key) keysByProvider[currentProvider] = key;
+  else delete keysByProvider[currentProvider];
+  await HN.store.saveSettings(collect());
+  await chrome.storage.local.set({ aiKeys: keysByProvider });
+  await chrome.storage.local.remove('aiKey');
 }
+
+$('aiProvider').addEventListener('change', () => {
+  const key = $('aiKey').value.trim();
+  if (key) keysByProvider[currentProvider] = key;
+  else delete keysByProvider[currentProvider];
+  setAiProvider($('aiProvider').value, DEFAULT_MODELS[$('aiProvider').value]);
+});
 
 $('save').addEventListener('click', async () => {
   await save();
@@ -83,7 +121,7 @@ $('test').addEventListener('click', async () => {
   if (!key) return ($('testResult').textContent = T('optKeyFirst'));
   $('testResult').textContent = T('optTesting');
   try {
-    const r = await aiPing(key, $('aiModel').value, HN.lang);
+    const r = await aiPing(currentProvider, key, $('aiModel').value, HN.lang);
     $('testResult').textContent = T('optTestOk', r.tags.join(T('listSep')));
   } catch (e) {
     $('testResult').textContent = T('optTestFail', e && e.message ? e.message : e);

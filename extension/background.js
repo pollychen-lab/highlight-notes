@@ -131,12 +131,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 async function aiTagNote(id) {
   const settings = await HN.store.settings();
-  const { aiKey } = await chrome.storage.local.get('aiKey');
+  const { aiKeys = {}, aiKey: legacyAiKey } = await chrome.storage.local.get(['aiKeys', 'aiKey']);
+  const aiKey = aiKeys[settings.aiProvider || 'anthropic'] || (settings.aiProvider === 'openai' ? '' : legacyAiKey);
   if (!settings.aiEnabled || !aiKey) return { ok: false, error: HN.t('errNoKey') };
   const all = await HN.store.getAll();
   const note = all[id];
   if (!note) return { ok: false, error: HN.t('errNoNote') };
-  const res = await aiOrganize(aiKey, settings.aiModel, note, HN.lang);
+  const res = await aiOrganize(settings.aiProvider || 'anthropic', aiKey, settings.aiModel, note, HN.lang);
   // 重新读一次，避免覆盖期间的修改
   const fresh = (await HN.store.getAll())[id];
   if (!fresh) return { ok: false, error: HN.t('errNoteDeleted') };
