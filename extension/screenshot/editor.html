@@ -32,7 +32,9 @@
         <button id="undo" data-i18n="shotUndo" title="Ctrl/⌘+Z"></button>
         <button id="redo" data-i18n="shotRedo" title="Ctrl/⌘+Shift+Z"></button>
         <button id="retake" data-i18n="shotRetake"></button>
-        <button id="save" class="primary" data-i18n="screenshotSave"></button>
+        <button id="copyImg" data-i18n="shotCopyBtn"></button>
+        <button id="save" data-i18n="screenshotSave"></button>
+        <button id="saveNote" class="primary" data-i18n="shotSaveNote"></button>
       </div>
       <p id="hint" data-i18n="screenshotSelectHint"></p>
       <div id="stage"><div id="canvasWrap"><canvas id="image"></canvas><canvas id="overlay"></canvas></div></div>
@@ -42,6 +44,7 @@
     <script src="../lib/core.js"></script>
     <script src="../lib/shotmarks.js"></script>
     <script src="../lib/shotdraw.js"></script>
+    <script src="../lib/shotnote.js"></script>
     <script type="module" src="editor.js"></script>
   </body>
 </html>

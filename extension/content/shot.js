@@ -39,6 +39,7 @@
     undo: svg('<path d="M9 13.5 4.5 9 9 4.5"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11h-3"/>'),
     redo: svg('<path d="m15 13.5 4.5-4.5L15 4.5"/><path d="M19.5 9H10a5.5 5.5 0 0 0 0 11h3"/>'),
     download: svg('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>'),
+    note: svg('<path d="M6 3.5h8.5l4 4v13H6z"/><path d="M14.5 3.5V7.5h4"/><path d="M9.5 14h6M12.5 11v6"/>'),
     trash: svg('<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>'),
     cancel: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
     confirm: svg('<path d="M5 12.5l4.5 4.5L19 7"/>'),
@@ -773,7 +774,7 @@
     u.disabled = ui.hIndex <= 0 && !ui.text;
     const r = iconButton('redo', 'redo', T('shotRedo'), redo);
     r.disabled = ui.hIndex >= ui.history.length - 1;
-    bar.append(u, r, iconButton('download', 'download', T('shotDownload'), download));
+    bar.append(u, r, iconButton('download', 'download', T('shotDownload'), download), iconButton('saveNote', 'note', T('shotSaveNote'), saveNote));
     bar.append(sep(), iconButton('cancel', 'cancel', T('shotCancel') + ' (Esc)', cleanup, 'no'), iconButton('confirm', 'confirm', T('shotConfirm'), confirm, 'yes'));
     ui.bar = bar;
     let bar2 = null;
@@ -859,6 +860,24 @@
     if (blob) {
       saveBlob(blob);
       toast(T('shotSaved'));
+    }
+  }
+
+  // 存为笔记：图片和这页的标题、链接、时间一起存进笔记，批注和标签之后在侧边栏加
+  function pageSource(extra) {
+    return Object.assign({ url: HN.normalizeUrl(location.href), pageTitle: document.title || location.href, site: HN.siteOf(location.href) }, extra);
+  }
+
+  async function saveNote() {
+    if (!ui) return;
+    const canvas = exportCanvas();
+    const pos = Math.round(window.scrollY + (ui.rect ? ui.rect.top : 0));
+    cleanup();
+    try {
+      await HN.shots.save(canvas, pageSource({ pos }));
+      toast(T('shotNoteSaved'));
+    } catch (e) {
+      toast(T('shotNoteFailed', (e && e.message) || String(e)));
     }
   }
 
@@ -980,8 +999,9 @@
 
   async function sendToEditor(canvas, marks) {
     const dataUrl = canvas.toDataURL('image/png');
+    const source = pageSource({ pos: Math.round(window.scrollY + (ui && ui.rect ? ui.rect.top : 0)) });
     cleanup();
-    const res = await chrome.runtime.sendMessage({ type: 'shotDone', dataUrl, marks }).catch(() => null);
+    const res = await chrome.runtime.sendMessage({ type: 'shotDone', dataUrl, marks, source }).catch(() => null);
     if (!res || !res.ok) window.alert(T('shotOpenEditorFail'));
   }
 

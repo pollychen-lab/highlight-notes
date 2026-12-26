@@ -27,8 +27,9 @@ The extension follows Chrome's display language: Chinese if Chrome is in any Chi
 | See all notes | Click the extension icon to open the side panel. *This page* or *All* |
 | Find a note | Search at the top of the side panel; click a tag or colour to filter |
 | Go back to the source | Click the note's title or ↗; the page opens and scrolls to the spot |
-| Reuse | ⧉ copies a note as a Markdown quote; **Copy Markdown** copies the list; **More** exports Markdown or a JSON backup and imports a backup |
-| Screenshot | The **📷 Screenshot** button next to Pen lets you choose an area of the page, or scroll to stitch a long screenshot. Add arrows, text, mosaic, rectangles, ellipses or brush strokes right on the page, then copy or save a PNG |
+| Reuse | ⧉ copies a note as a Markdown quote; **Copy Markdown** copies the list; **More** exports Markdown or a JSON backup and imports a backup. When screenshots are included, the Markdown export is a zip with the notes file and an `images` folder, and the JSON backup includes the images |
+| Screenshot | The **📷 Screenshot** button next to Pen lets you choose an area of the page, or scroll to stitch a long screenshot. Add arrows, text, mosaic, rectangles, ellipses or brush strokes right on the page, then copy, save a PNG, or **Save as note** |
+| Screenshot notes | A saved screenshot keeps the page title, link and time, and shows as a thumbnail in the side panel (also under **This page**). Add a comment or tags with ✎; click the thumbnail to see the full image, copy it, save it or keep annotating |
 
 Default colour meanings: yellow = key point, green = agree / idea, blue = concept / fact, pink = question / to check. Change them in Settings.
 
@@ -43,7 +44,7 @@ To set it up, open **Settings** from the side panel, turn on **AI organising**, 
 
 ### Privacy
 
-All notes stay in Chrome on this computer (`chrome.storage.local`). Screenshot capture and editing happen locally; a PNG is downloaded only when you choose **Save PNG**. No server, no account, no analytics. Nothing goes online unless you turn on AI organising. Removing the extension deletes the notes, so export a backup first.
+All notes stay in Chrome on this computer (`chrome.storage.local`). Screenshot capture and editing happen locally; screenshots saved as notes are stored in the same place, and a PNG is downloaded only when you choose **Save PNG**. No server, no account, no analytics. Nothing goes online unless you turn on AI organising. Removing the extension deletes the notes, so export a backup first.
 
 ### Known limits
 
@@ -78,8 +79,9 @@ All notes stay in Chrome on this computer (`chrome.storage.local`). Screenshot c
 | 看所有笔记 | 点工具栏上的插件图标打开侧边栏。「本页」或「全部」 |
 | 找笔记 | 侧边栏顶部搜索，点标签或颜色筛选 |
 | 回到原文 | 点笔记的标题或 ↗，会打开网页并滚动到那一处 |
-| 再次使用 | ⧉ 复制为 Markdown 引用；「复制 Markdown」复制当前列表；「更多」里可以导出 Markdown、导出 / 导入 JSON 备份 |
-| 截图 | 点画笔旁边的「📷 截图」，框选网页上的一块区域，也可以滚动拼成长截图。直接在网页上加箭头、文字、马赛克、矩形、椭圆或画笔标记，再复制或保存为 PNG |
+| 再次使用 | ⧉ 复制为 Markdown 引用；「复制 Markdown」复制当前列表；「更多」里可以导出 Markdown、导出 / 导入 JSON 备份。有截图时，导出 Markdown 是一个压缩包（笔记 .md 加 images 文件夹），JSON 备份也带上图片 |
+| 截图 | 点画笔旁边的「📷 截图」，框选网页上的一块区域，也可以滚动拼成长截图。直接在网页上加箭头、文字、马赛克、矩形、椭圆或画笔标记，再复制、保存为 PNG，或「存为笔记」 |
+| 截图笔记 | 存下的截图带着网页标题、链接和时间，在侧边栏显示缩略图（「本页」里也能看到）。点 ✎ 加批注和标签；点缩略图看大图，可以复制、保存或继续标注 |
 
 颜色默认含义：黄 = 重点，绿 = 认同 / 想法，蓝 = 概念 / 知识，粉 = 疑问 / 待查。可以在设置里改。
 
@@ -94,7 +96,7 @@ All notes stay in Chrome on this computer (`chrome.storage.local`). Screenshot c
 
 ### 隐私
 
-所有笔记只存在这台电脑的 Chrome 里（`chrome.storage.local`）。截图在本机截取和编辑；只有点「保存 PNG」时才会下载文件。没有服务器、没有账号、没有统计。只有你主动开启 AI 整理时才会联网。卸载插件会同时删除笔记，卸载前请先导出备份。
+所有笔记只存在这台电脑的 Chrome 里（`chrome.storage.local`）。截图在本机截取和编辑；存为笔记的截图也存在同一个地方；只有点「保存 PNG」时才会下载文件。没有服务器、没有账号、没有统计。只有你主动开启 AI 整理时才会联网。卸载插件会同时删除笔记，卸载前请先导出备份。
 
 ### 已知限制
 
@@ -114,6 +116,7 @@ _locales/en, zh_CN       Extension name, description, shortcut names · 插件�
 background.js            Right-click menu, shortcuts, badge, AI calls · 右键菜单、快捷键、图标数字、AI 调用
 lib/i18n.js              All interface text in English and Chinese · 全部界面文字（中英）
 lib/core.js              Keywords, auto tags, related notes, Markdown, storage · 关键词、自动标签、相关笔记、Markdown、存储
+lib/shotnote.js          Screenshot notes: thumbnails, stored images, zip export · 截图笔记：缩略图、原图存放、压缩包导出
 lib/ai.js                Optional Anthropic and OpenAI calls · 可选的 Anthropic 和 OpenAI 调用
 lib/anthropic-sdk.js     Bundled @anthropic-ai/sdk (browser build)
 screenshot/               Local screenshot capture and annotation editor · 本地截图和标注编辑器

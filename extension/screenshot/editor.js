@@ -8,6 +8,10 @@ const overlayCanvas = $('overlay');
 const overlayContext = overlayCanvas.getContext('2d');
 const canvasWrap = $('canvasWrap');
 let activeTab;
+// 从侧边栏点开一条截图笔记时是 editor.html?note=<id>：「存为笔记」更新这条笔记，不再新建
+let noteId = new URLSearchParams(location.search).get('note') || null;
+const openedFromNote = !!noteId;
+let source = null; // 截图来自哪一页：{ url, pageTitle, site, pos }
 let tool = 'crop';
 let pointerStart = null;
 let path = [];
@@ -221,6 +225,8 @@ async function takePending() {
   const res = await chrome.runtime.sendMessage({ type: 'shotTake', tabId: activeTab.id }).catch(() => null);
   if (!res || !res.dataUrl) return false;
   await loadDataUrl(res.dataUrl, res.marks);
+  source = res.source || null;
+  setNoteId(null); // 新截的图存成新笔记
   say('');
   return true;
 }
@@ -452,6 +458,55 @@ $('captureFull').addEventListener('click', async () => {
     $('captureFull').disabled = false;
   }
 });
+function setNoteId(id) {
+  noteId = id;
+  try {
+    history.replaceState(null, '', id ? '?note=' + encodeURIComponent(id) : location.pathname);
+  } catch (_) {}
+}
+
+function tabSource() {
+  if (source && source.url) return source;
+  const url = activeTab && activeTab.url ? HN.normalizeUrl(activeTab.url) : '';
+  return { url, pageTitle: (activeTab && activeTab.title) || url, site: HN.siteOf(url), pos: 0 };
+}
+
+async function saveNote() {
+  render();
+  try {
+    const { note, created } = await HN.shots.save(imageCanvas, Object.assign({}, tabSource(), noteId ? { id: noteId } : {}));
+    setNoteId(note.id);
+    say(created ? 'shotNoteSaved' : 'shotNoteUpdated');
+  } catch (e) {
+    say('shotNoteFailed', (e && e.message) || String(e));
+  }
+}
+
+function copyImage() {
+  render();
+  if (!navigator.clipboard || !navigator.clipboard.write || typeof ClipboardItem !== 'function') return say('shotCopyImageFailed');
+  const blob = new Promise((resolve) => imageCanvas.toBlob((b) => resolve(b), 'image/png'));
+  navigator.clipboard
+    .write([new ClipboardItem({ 'image/png': blob })])
+    .then(() => say('shotImageCopied'))
+    .catch(() => say('shotCopyImageFailed'));
+}
+
+// 打开一条已存的截图笔记：原图当底图，可以继续标注、复制或保存
+async function openNote(id) {
+  const dataUrl = await HN.shots.get(id);
+  if (!dataUrl) {
+    setNoteId(null);
+    say('shotMissing');
+    return false;
+  }
+  await loadDataUrl(dataUrl, []);
+  say('shotEditing');
+  return true;
+}
+
+$('saveNote').addEventListener('click', saveNote);
+$('copyImg').addEventListener('click', copyImage);
 $('save').addEventListener('click', () => {
   render();
   imageCanvas.toBlob((blob) => {
@@ -465,7 +520,9 @@ $('save').addEventListener('click', () => {
   }, 'image/png');
 });
 $('back').addEventListener('click', async () => {
-  await chrome.runtime.sendMessage({ type: 'closeScreenshotEditor', tabId: activeTab.id });
+  // 截完图打开的编辑页要把这个标签页的侧边栏换回笔记列表；从笔记点开的直接回去
+  if (!openedFromNote && activeTab) await chrome.runtime.sendMessage({ type: 'closeScreenshotEditor', tabId: activeTab.id }).catch(() => null);
+  location.href = '../sidepanel/sidepanel.html';
 });
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg && msg.type === 'shotReady' && activeTab && msg.tabId === activeTab.id) takePending();
@@ -477,6 +534,7 @@ chrome.runtime.onMessage.addListener((msg) => {
   HN.applyI18n(document);
   document.title = HN.t('screenshotTitle');
   [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (noteId && (await openNote(noteId))) return;
   if (!activeTab || !/^(https?|file):/.test(activeTab.url || '')) {
     $('captureArea').disabled = true;
     $('captureVisible').disabled = true;
@@ -487,4 +545,4 @@ chrome.runtime.onMessage.addListener((msg) => {
   await takePending();
 })();
 
-globalThis.__hnEditor = { get selected() { return selected; }, get doc() { return doc; }, get historyIndex() { return historyIndex; }, get historyLength() { return history.length; }, undo, redo, load: loadDataUrl };
+globalThis.__hnEditor = { get selected() { return selected; }, get doc() { return doc; }, get historyIndex() { return historyIndex; }, get historyLength() { return history.length; }, undo, redo, load: loadDataUrl, saveNote, openNote, get noteId() { return noteId; } };

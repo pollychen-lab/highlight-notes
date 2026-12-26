@@ -915,7 +915,7 @@
     }, 300);
   });
 
-  const mine = (n) => (IS_TOP ? !n.frameUrl : !!n.frameUrl);
+  const mine = (n) => n.type !== 'shot' && (IS_TOP ? !n.frameUrl : !!n.frameUrl); // 截图笔记只在侧边栏显示，不在网页上标出
   async function syncFromStorage() {
     const list = (await HN.store.forUrl(state.url)).filter(mine);
     const ids = new Set(list.map((n) => n.id));
@@ -999,7 +999,7 @@
     try {
       if (sessionStorage.getItem(key)) return;
     } catch (e) {}
-    const all = await HN.store.list();
+    const all = (await HN.store.list()).filter((n) => n.type !== 'shot');
     if (!all.length) return;
     const rel = HN.findRelated(pageKeywords(), all, state.url, 5);
     if (!rel.length) return;
@@ -1059,6 +1059,12 @@
         state.screenshotScrollBehavior = '';
         sendResponse({ ok: true });
         return;
+      case 'scrollToPos':
+        // 截图笔记：滚到截图时的位置
+        if (!IS_TOP) return;
+        window.scrollTo({ top: Math.max(0, (Number(msg.y) || 0) - 60), behavior: 'smooth' });
+        sendResponse({ ok: true });
+        return;
       case 'scrollTo': {
         const found = flash(msg.id);
         if (found || (IS_TOP && !hasFrames())) sendResponse({ ok: found });
@@ -1108,7 +1114,10 @@
     if (list.length) renderAll();
     else if (IS_TOP) chrome.runtime.sendMessage({ type: 'pageStatus', total: 0, unresolved: 0 }).catch(() => {});
     const { pendingScroll } = await chrome.storage.local.get('pendingScroll');
-    if (pendingScroll && pendingScroll.url === state.url && Date.now() - pendingScroll.at < 60000 && state.notes.has(pendingScroll.id)) {
+    if (IS_TOP && pendingScroll && pendingScroll.url === state.url && Date.now() - pendingScroll.at < 60000 && typeof pendingScroll.y === 'number') {
+      await chrome.storage.local.remove('pendingScroll');
+      setTimeout(() => window.scrollTo({ top: Math.max(0, pendingScroll.y - 60), behavior: 'smooth' }), 600);
+    } else if (pendingScroll && pendingScroll.url === state.url && Date.now() - pendingScroll.at < 60000 && state.notes.has(pendingScroll.id)) {
       await chrome.storage.local.remove('pendingScroll');
       let tries = 0;
       const tryFlash = () => {

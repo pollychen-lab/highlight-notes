@@ -7,7 +7,7 @@ h1 { margin: 0; font-size: 16px; }
 button { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }
 button:hover { filter: brightness(.94); }
 button.primary { background: var(--fg); color: var(--bg); }
-.toolbar #save { margin-left: auto; }
+.toolbar #copyImg { margin-left: auto; }
 button:disabled { opacity: .45; cursor: default; filter: none; }
 #capturePanel { display: grid; gap: 8px; margin-top: 14px; }
 #capturePanel p, #hint { color: var(--muted); margin: 6px 0; }

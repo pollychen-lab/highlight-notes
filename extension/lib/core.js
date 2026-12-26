@@ -248,7 +248,11 @@
     opts = opts || {};
     const lines = [];
     const body = (n.text || '').trim();
-    if (n.type === 'ink') {
+    if (n.type === 'shot') {
+      // 导出压缩包时 opts.images 给出图片在包里的路径；复制到剪贴板时只写一行说明
+      const src = opts.images && opts.images[n.id];
+      lines.push(src ? `![${t('mdShotAlt')}](${src})` : '> ' + t('mdShot'));
+    } else if (n.type === 'ink') {
       lines.push(body ? '> ' + t('mdInk', body.replace(/\n+/g, '\n> ')) : '> ' + t('mdInkNoText'));
     } else {
       lines.push('> ' + body.replace(/\n+/g, '\n> '));
@@ -263,7 +267,7 @@
     return lines.join('\n');
   };
 
-  HN.notesToMarkdown = function (notes, title) {
+  HN.notesToMarkdown = function (notes, title, opts) {
     const byPage = new Map();
     notes.forEach((n) => {
       if (!byPage.has(n.url)) byPage.set(n.url, []);
@@ -275,7 +279,7 @@
       out.push(`## [${(first.pageTitle || first.site || url).replace(/[\[\]]/g, '')}](${url})`, '');
       list
         .sort((a, b) => (a.pos || 0) - (b.pos || 0))
-        .forEach((n) => out.push(HN.noteToMarkdown(n, { noSource: true }), '', '---', ''));
+        .forEach((n) => out.push(HN.noteToMarkdown(n, { noSource: true, images: opts && opts.images }), '', '---', ''));
     });
     return out.join('\n');
   };
