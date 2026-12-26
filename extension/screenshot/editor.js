@@ -461,7 +461,7 @@ $('captureFull').addEventListener('click', async () => {
 function setNoteId(id) {
   noteId = id;
   try {
-    history.replaceState(null, '', id ? '?note=' + encodeURIComponent(id) : location.pathname);
+    window.history.replaceState(null, '', id ? '?note=' + encodeURIComponent(id) : location.pathname);
   } catch (_) {}
 }
 

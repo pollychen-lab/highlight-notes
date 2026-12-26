@@ -1056,6 +1056,8 @@
       pending: false,
       running: false,
       full: false,
+      finishing: false,
+      prependedRows: 0,
       marks: clone(ui.marks), // 先画好的标记，带到编辑器里继续改
     };
     setGeometry();
@@ -1111,7 +1113,7 @@
   let scrollTimer = 0;
   function onScroll(e) {
     const s = ui && ui.scroll;
-    if (!s) return;
+    if (!s || s.finishing) return;
     const t = e.target === document || e.target === document.documentElement || e.target === window ? 'window' : e.target;
     if (t === s.target && s.selfPos != null && Math.abs(getPos(t) - s.selfPos) < 1) return;
     if (t !== s.target) {
@@ -1430,6 +1432,7 @@
     s.clip.replaceChild(grown, old);
     s.canvas = grown;
     s.rows += d;
+    s.prependedRows += d;
   }
 
   async function settle() {
@@ -1547,20 +1550,25 @@
   }
 
   // 标记从网页坐标换成拼接图上的像素坐标
-  function marksForImage(marks, r, scale) {
-    const P = (p) => ({ x: (p.x - r.left) * scale, y: (p.y - r.top) * scale });
+  function marksForImage(marks, r, scale, s) {
+    const P = (p, yOffset = 0) => ({ x: (p.x - r.left) * scale, y: (p.y - r.top) * scale + yOffset });
     return marks.map((m) => {
       const o = clone(m);
-      if (o.type === 'brush') o.points = o.points.map(P);
+      const bounds = M.bounds(m);
+      const centerX = (bounds.x + bounds.w / 2 - r.left) * scale;
+      const centerY = (bounds.y + bounds.h / 2 - r.top) * scale;
+      const inScrollingBody = centerX >= s.x0 && centerX < s.x1 && centerY >= s.top && centerY < s.first.c.height - s.bottom;
+      const yOffset = inScrollingBody ? s.prependedRows : 0;
+      if (o.type === 'brush') o.points = o.points.map((p) => P(p, yOffset));
       else if (o.type === 'text') {
-        const q = P(o);
+        const q = P(o, yOffset);
         o.x = q.x;
         o.y = q.y;
         o.size *= scale;
         if (o.w) o.w *= scale;
       } else {
-        o.from = P(o.from);
-        o.to = P(o.to);
+        o.from = P(o.from, yOffset);
+        o.to = P(o.to, yOffset);
       }
       o.width = (o.width || 0) * scale;
       if (o.block) o.block *= scale;
@@ -1570,7 +1578,11 @@
 
   async function finishScroll() {
     const s = ui && ui.scroll;
-    if (!s) return;
+    if (!s || s.finishing) return;
+    s.finishing = true;
+    clearTimeout(scrollTimer);
+    scrollTimer = 0;
+    await pump(); // capture the last scroll position even if its debounce hasn't fired yet
     while (s.running) await sleep(50);
     if (!ui || ui.scroll !== s) return;
     if (s.rows < 1) return cleanup();
@@ -1581,7 +1593,7 @@
     const ctx = out.getContext('2d');
     ctx.drawImage(s.canvas, 0, 0, out.width, s.rows, 0, 0, out.width, s.rows);
     if (fh) ctx.drawImage(s.footer, 0, s.rows);
-    await sendToEditor(out, marksForImage(s.marks, ui.rect, ui.scale));
+    await sendToEditor(out, marksForImage(s.marks, ui.rect, ui.scale, s));
   }
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
