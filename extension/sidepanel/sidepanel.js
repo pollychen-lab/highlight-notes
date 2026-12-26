@@ -32,6 +32,7 @@ async function loadAll() {
   notes = await HN.store.list();
   settings = await HN.store.settings(); // also picks the interface language
   HN.applyI18n(document);
+  if (typeof fitFooter === "function") fitFooter();
   document.title = T('appName');
   const { aiKeys = {}, aiKey: legacyAiKey } = await chrome.storage.local.get(['aiKeys', 'aiKey']);
   const aiKey = aiKeys[settings.aiProvider || 'anthropic'] || (settings.aiProvider === 'openai' ? '' : legacyAiKey);
@@ -60,8 +61,11 @@ function currentUrl() {
 }
 
 // ---------- 搜索与筛选 ----------
+// 颜色筛选和分组用：手绘圈注、截图各算一类，划线按颜色
+const kindOf = (n) => (n.type === 'ink' ? 'ink' : n.type === 'shot' ? 'shot' : n.color);
+
 function matches(n) {
-  if (ui.color && (n.type === 'ink' ? 'ink' : n.color) !== ui.color) return false;
+  if (ui.color && kindOf(n) !== ui.color) return false;
   if (ui.tag && !HN.allTags(n).includes(ui.tag)) return false;
   if (!ui.q.trim()) return true;
   const hay = [n.text, n.note, n.summary, n.pageTitle, n.site, HN.allTags(n).join(' ')].join(' ').toLowerCase();
@@ -88,7 +92,7 @@ function groupKey(n) {
       return t.length ? t.slice(0, 3) : [HN.T('noTags')];
     }
     case 'color':
-      return [n.type === 'ink' ? T('inkGroup') : HN.COLORS[n.color] ? HN.colorLabel(n.color, settings) : n.color];
+      return [n.type === 'ink' ? T('inkGroup') : n.type === 'shot' ? T('shotGroup') : HN.COLORS[n.color] ? HN.colorLabel(n.color, settings) : n.color];
     case 'date': {
       const d = new Date(n.createdAt);
       const today = new Date();
@@ -102,12 +106,14 @@ function groupKey(n) {
 
 // ---------- 渲染 ----------
 function cardHtml(n, extra) {
-  const color = n.type === 'ink' ? n.inkColor || '#e5484d' : HN.COLORS[n.color] ? HN.COLORS[n.color].hex : '#ffe066';
+  const color = n.type === 'ink' ? n.inkColor || '#e5484d' : n.type === 'shot' ? '#2f6fed' : HN.COLORS[n.color] ? HN.COLORS[n.color].hex : '#ffe066';
   const tags = (n.tags || []).map((t) => `<span class="tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('') +
     (n.autoTags || []).filter((t) => !(n.tags || []).includes(t)).map((t) => `<span class="tag auto" data-tag="${esc(t)}" title="${esc(T('autoTagTitle'))}">#${esc(t)}</span>`).join('');
   const body = n.type === 'ink'
     ? `<div class="ink">${esc(T('inkGroup'))}</div><div class="text">${esc(n.text || T('noTextRecognised'))}</div>`
-    : `<div class="text">${esc(n.text)}</div>`;
+    : n.type === 'shot'
+      ? `<div class="shot" data-act="view" title="${esc(T('shotOpen'))}">${HN.shots.isImage(n.thumb) ? `<img src="${esc(n.thumb)}" alt="${esc(T('shotShort'))}" />` : `<span>${esc(T('shotShort'))}</span>`}</div>`
+      : `<div class="text">${esc(n.text)}</div>`;
   const editing = ui.editing === n.id;
   return `<div class="card ${ui.open.has(n.id) ? 'open' : ''} ${editing ? 'editing' : ''}" data-id="${n.id}" style="border-left-color:${color}">
     ${extra || ''}
@@ -124,7 +130,8 @@ function cardHtml(n, extra) {
         <button class="icon" data-act="go" title="${esc(T('actGo'))}">↗</button>
         <button class="icon" data-act="edit" title="${esc(T('actEdit'))}">✎</button>
         <button class="icon" data-act="copy" title="${esc(T('actCopy'))}">⧉</button>
-        ${hasKey ? `<button class="icon" data-act="ai" title="${esc(T('actAi'))}">✨</button>` : ''}
+        ${n.type === 'shot' ? `<button class="icon" data-act="view" title="${esc(T('shotOpen'))}">🔍</button>` : ''}
+        ${hasKey && n.type !== 'shot' ? `<button class="icon" data-act="ai" title="${esc(T('actAi'))}">✨</button>` : ''}
         <button class="icon" data-act="del" title="${esc(T('delete'))}">🗑</button>
       </span>
     </div>
@@ -135,13 +142,14 @@ function renderFilters(base) {
   // 颜色筛选
   const colorCounts = {};
   base.forEach((n) => {
-    const k = n.type === 'ink' ? 'ink' : n.color;
+    const k = kindOf(n);
     colorCounts[k] = (colorCounts[k] || 0) + 1;
   });
   const colorChips = Object.keys(HN.COLORS)
     .filter((k) => colorCounts[k])
     .map((k) => `<span class="chip ${ui.color === k ? 'on' : ''}" data-color="${k}"><span class="sw" style="background:${HN.COLORS[k].hex}"></span>${esc(HN.colorLabel(k, settings))} ${colorCounts[k]}</span>`)
-    .join('') + (colorCounts.ink ? `<span class="chip ${ui.color === 'ink' ? 'on' : ''}" data-color="ink">${esc(T('inkShort'))} ${colorCounts.ink}</span>` : '');
+    .join('') + (colorCounts.ink ? `<span class="chip ${ui.color === 'ink' ? 'on' : ''}" data-color="ink">${esc(T('inkShort'))} ${colorCounts.ink}</span>` : '') +
+    (colorCounts.shot ? `<span class="chip ${ui.color === 'shot' ? 'on' : ''}" data-color="shot">${esc(T('shotShort'))} ${colorCounts.shot}</span>` : '');
   $('colors').innerHTML = Object.keys(colorCounts).length > 1 || ui.color ? colorChips : '';
 
   // 常用标签
@@ -206,12 +214,42 @@ async function goTo(n) {
   if (existing) {
     await chrome.tabs.update(existing.id, { active: true });
     await chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
+    if (n.type === 'shot') {
+      await chrome.tabs.sendMessage(existing.id, { type: 'scrollToPos', y: n.pos || 0 }, { frameId: 0 }).catch(() => null);
+      return;
+    }
     const res = await chrome.tabs.sendMessage(existing.id, { type: 'scrollTo', id: n.id }).catch(() => null);
     if (!res || !res.ok) toast(T('notFoundOnPage'));
     return;
   }
-  await chrome.storage.local.set({ pendingScroll: { url: n.url, id: n.id, at: Date.now() } });
+  const pending = { url: n.url, id: n.id, at: Date.now() };
+  if (n.type === 'shot') pending.y = n.pos || 0;
+  await chrome.storage.local.set({ pendingScroll: pending });
   await chrome.tabs.create({ url: n.url });
+}
+
+// 截图笔记：点缩略图在编辑页里看大图，可以复制、下载，也可以继续标注后再存
+function openShot(n) {
+  location.href = '../screenshot/editor.html?note=' + encodeURIComponent(n.id);
+}
+
+async function copyShot(n) {
+  try {
+    const dataUrl = await HN.shots.get(n.id);
+    if (!dataUrl) return toast(T('shotMissing'));
+    // 剪贴板只收 PNG，WebP 要先转一下
+    const bitmap = await createImageBitmap(await (await fetch(dataUrl)).blob());
+    const c = document.createElement('canvas');
+    c.width = bitmap.width;
+    c.height = bitmap.height;
+    c.getContext('2d').drawImage(bitmap, 0, 0);
+    if (bitmap.close) bitmap.close();
+    const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    toast(T('shotImageCopied'));
+  } catch (e) {
+    toast(T('shotCopyImageFailed'));
+  }
 }
 
 async function copy(text) {
@@ -220,7 +258,10 @@ async function copy(text) {
 }
 
 function download(name, text, type) {
-  const blob = new Blob([text], { type });
+  downloadBlob(name, new Blob([text], { type }));
+}
+
+function downloadBlob(name, blob) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -247,7 +288,8 @@ $('list').addEventListener('click', async (e) => {
     return;
   }
   if (act === 'go') return goTo(n);
-  if (act === 'copy') return copy(HN.noteToMarkdown(n));
+  if (act === 'view') return openShot(n);
+  if (act === 'copy') return n.type === 'shot' ? copyShot(n) : copy(HN.noteToMarkdown(n));
   if (act === 'edit') {
     ui.editing = n.id;
     render();
@@ -272,6 +314,7 @@ $('list').addEventListener('click', async (e) => {
   if (act === 'del') {
     if (!confirm(T('confirmDelete'))) return;
     await HN.store.remove(n.id);
+    if (n.type === 'shot') await HN.shots.remove(n.id);
     toast(T('deleted'));
     return;
   }
@@ -339,19 +382,49 @@ $('moreBtn').addEventListener('click', (e) => {
   $('morePop').classList.toggle('show');
 });
 document.addEventListener('click', () => $('morePop').classList.remove('show'));
-$('exportMd').addEventListener('click', () => {
-  download(T('exportFile', HN.fmtDate(Date.now())), HN.notesToMarkdown(ui.scope === 'all' ? visibleNotes() : notes), 'text/markdown');
-});
-$('exportJson').addEventListener('click', () => {
-  download(T('backupFile', HN.fmtDate(Date.now())), JSON.stringify({ app: 'highlight-notes', version: 1, exportedAt: Date.now(), notes }, null, 2), 'application/json');
-});
+// 导出 Markdown：有截图时打成压缩包，笔记 .md 加一个 images 文件夹，笔记里按相对路径引用图片
+async function exportMd() {
+  const list = ui.scope === 'all' ? visibleNotes() : notes;
+  const mdName = T('exportFile', HN.fmtDate(Date.now()));
+  const shots = list.filter((n) => n.type === 'shot');
+  if (!shots.length) return download(mdName, HN.notesToMarkdown(list), 'text/markdown');
+  const data = await HN.shots.getMany(shots.map((n) => n.id));
+  const images = {};
+  const files = [];
+  shots.forEach((n) => {
+    const d = data[n.id] || (HN.shots.isImage(n.thumb) ? n.thumb : null);
+    if (!d) return;
+    const path = `images/${n.id}.${HN.shots.ext(d)}`;
+    images[n.id] = path;
+    files.push({ name: path, data: HN.shots.toBytes(d) });
+  });
+  files.unshift({ name: mdName, data: HN.notesToMarkdown(list, undefined, { images }) });
+  downloadBlob(mdName.replace(/\.md$/, '') + '.zip', new Blob([HN.zipBytes(files)], { type: 'application/zip' }));
+}
+$('exportMd').addEventListener('click', () => exportMd().catch((e) => toast(String((e && e.message) || e))));
+
+// JSON 备份：截图原图放在 shots 里一起备份
+async function backupJson() {
+  const shots = await HN.shots.getMany(notes.filter((n) => n.type === 'shot').map((n) => n.id));
+  download(T('backupFile', HN.fmtDate(Date.now())), JSON.stringify({ app: 'highlight-notes', version: 1, exportedAt: Date.now(), notes, shots }, null, 2), 'application/json');
+}
+$('exportJson').addEventListener('click', () => backupJson().catch((e) => toast(String((e && e.message) || e))));
 $('importJson').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', async (e) => {
   const f = e.target.files[0];
   if (!f) return;
   try {
     const data = JSON.parse(await f.text());
-    const list = (Array.isArray(data) ? data : data.notes || []).filter((n) => n && n.id && n.url && (n.text || n.strokes));
+    const list = (Array.isArray(data) ? data : data.notes || []).filter((n) => n && n.id && n.url && (n.text || n.strokes || n.type === 'shot'));
+    list.forEach((n) => {
+      if (n.type === 'shot' && !HN.shots.isImage(n.thumb)) delete n.thumb;
+    });
+    const shots = {};
+    const src = (data && !Array.isArray(data) && data.shots) || {};
+    list.forEach((n) => {
+      if (n.type === 'shot' && HN.shots.isImage(src[n.id])) shots[n.id] = src[n.id];
+    });
+    await HN.shots.putMany(shots);
     await HN.store.putMany(list);
     toast(T('imported', list.length));
   } catch (err) {
@@ -360,7 +433,7 @@ $('file').addEventListener('change', async (e) => {
   e.target.value = '';
 });
 $('aiAll').addEventListener('click', async () => {
-  const todo = notes.filter((n) => !n.summary).slice(0, 20);
+  const todo = notes.filter((n) => !n.summary && n.type !== 'shot').slice(0, 20);
   if (!todo.length) return toast(T('nothingToOrganise'));
   let ok = 0;
   for (const n of todo) {
@@ -376,10 +449,18 @@ $('aiAll').addEventListener('click', async () => {
 });
 $('openOptions').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('screenshot').addEventListener('click', async () => {
-  const result = await chrome.runtime.sendMessage({ type: 'openScreenshotEditor' }).catch(() => null);
+  const result = await chrome.runtime.sendMessage({ type: 'shotStart' }).catch(() => null);
   if (!result || !result.ok) toast(T(result && result.error ? result.error : 'screenshotUnavailable'));
-  $('morePop').classList.remove('show');
 });
+// 截图、画笔两个按钮：侧边栏宽度放不下文字时只显示图标
+function fitFooter() {
+  const f = document.querySelector('footer');
+  if (!f) return;
+  f.classList.remove('compact');
+  if (f.scrollWidth > f.clientWidth + 1) f.classList.add('compact');
+}
+if (typeof ResizeObserver === 'function') new ResizeObserver(fitFooter).observe(document.querySelector('footer'));
+window.addEventListener('resize', fitFooter);
 $('pen').addEventListener('click', async () => {
   if (!activeTab) return;
   const res = await chrome.tabs.sendMessage(activeTab.id, { type: 'togglePen' }, { frameId: 0 }).catch(() => null);

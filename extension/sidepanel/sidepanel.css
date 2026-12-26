@@ -37,6 +37,9 @@ h3 .count { font-weight: 400; }
 .card .text { white-space: pre-wrap; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
 .card.open .text { -webkit-line-clamp: unset; }
 .card .ink { color: var(--muted); font-size: 12px; }
+.card .shot { cursor: zoom-in; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); line-height: 0; }
+.card .shot img { display: block; width: 100%; height: auto; max-height: 220px; object-fit: cover; object-position: top; }
+.card .shot span { display: block; padding: 18px; text-align: center; color: var(--muted); line-height: 1.4; }
 .card .note { margin-top: 6px; padding: 5px 8px; background: var(--bg); border-radius: 6px; white-space: pre-wrap; }
 .card .summary { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .card .tags { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
@@ -66,6 +69,11 @@ footer button:hover, .edit button:hover { background: var(--bg); color: var(--fg
 /* 深色主按钮：悬停时保持深底浅字，只略微变色，文字始终看得清 */
 footer .primary:hover, .edit .primary:hover { background: var(--fg); color: var(--card); border-color: var(--fg); opacity: 0.82; }
 footer .primary, .edit .primary { background: var(--fg); color: var(--card); border-color: var(--fg); margin-left: auto; }
+/* 截图和画笔并排放在右边；侧边栏太窄放不下时只显示图标，鼠标悬停看文字 */
+footer .tool + .tool { margin-left: 0; }
+footer .tool { white-space: nowrap; }
+footer.compact .tool .lbl { display: none; }
+footer.compact .tool { padding: 4px 8px; }
 .menu { position: relative; }
 .menu-pop { display: none; position: absolute; bottom: 32px; left: 0; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px; box-shadow: 0 8px 20px rgba(0,0,0,.15); min-width: 170px; z-index: 5; }
 .menu-pop.show { display: block; }

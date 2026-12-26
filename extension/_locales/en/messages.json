@@ -4,7 +4,7 @@
     "description": "Extension name"
   },
   "extDescription": {
-    "message": "Highlight, circle and annotate web pages like pen on paper. Notes are tagged automatically and stay on your computer."
+    "message": "Highlight, circle and annotate web pages like pen on paper, and save screenshots as notes. Everything stays on your computer."
   },
   "actionTitle": {
     "message": "Highlight Notes: open the notes panel"

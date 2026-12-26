@@ -35,17 +35,18 @@
           <button id="exportMd" data-i18n="exportMd"></button>
           <button id="exportJson" data-i18n="exportJson"></button>
           <button id="importJson" data-i18n="importJson"></button>
-          <button id="screenshot" data-i18n="screenshotOpen"></button>
           <button id="aiAll" hidden data-i18n="aiAll"></button>
           <button id="openOptions" data-i18n="settings"></button>
         </div>
       </div>
-      <button id="pen" class="primary" data-i18n="penLabel" data-i18n-title="penBtnTitle"></button>
+      <button id="screenshot" class="primary tool" data-i18n-title="screenshotBtnTitle"><span class="ico">📷</span> <span class="lbl" data-i18n="screenshotLabel"></span></button>
+      <button id="pen" class="primary tool" data-i18n-title="penBtnTitle"><span class="ico">✍️</span> <span class="lbl" data-i18n="penText"></span></button>
       <input type="file" id="file" accept="application/json,.json" hidden />
     </footer>
     <div class="toast" id="toast"></div>
     <script src="../lib/i18n.js"></script>
     <script src="../lib/core.js"></script>
+    <script src="../lib/shotnote.js"></script>
     <script src="sidepanel.js" type="module"></script>
   </body>
 </html>

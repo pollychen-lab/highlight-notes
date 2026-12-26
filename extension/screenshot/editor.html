@@ -13,6 +13,7 @@
     </header>
     <section id="capturePanel">
       <p data-i18n="screenshotCaptureHint"></p>
+      <button id="captureArea" class="primary" data-i18n="shotSelectArea"></button>
       <button id="captureVisible" data-i18n="screenshotVisible"></button>
       <button id="captureFull" data-i18n="screenshotFullPage"></button>
     </section>
@@ -25,9 +26,15 @@
         <button data-tool="rectangle" data-i18n="screenshotRectangle"></button>
         <button data-tool="ellipse" data-i18n="screenshotEllipse"></button>
         <button data-tool="brush" data-i18n="screenshotBrush"></button>
+        <button data-tool="eraser" data-i18n="shotEraser"></button>
         <input id="color" type="color" value="#e5484d" aria-label="Annotation color" />
         <input id="brushSize" type="range" min="2" max="32" value="5" aria-label="Brush size" />
-        <button id="save" class="primary" data-i18n="screenshotSave"></button>
+        <button id="undo" data-i18n="shotUndo" title="Ctrl/⌘+Z"></button>
+        <button id="redo" data-i18n="shotRedo" title="Ctrl/⌘+Shift+Z"></button>
+        <button id="retake" data-i18n="shotRetake"></button>
+        <button id="copyImg" data-i18n="shotCopyBtn"></button>
+        <button id="save" data-i18n="screenshotSave"></button>
+        <button id="saveNote" class="primary" data-i18n="shotSaveNote"></button>
       </div>
       <p id="hint" data-i18n="screenshotSelectHint"></p>
       <div id="stage"><div id="canvasWrap"><canvas id="image"></canvas><canvas id="overlay"></canvas></div></div>
@@ -35,6 +42,9 @@
     <div id="status" role="status"></div>
     <script src="../lib/i18n.js"></script>
     <script src="../lib/core.js"></script>
+    <script src="../lib/shotmarks.js"></script>
+    <script src="../lib/shotdraw.js"></script>
+    <script src="../lib/shotnote.js"></script>
     <script type="module" src="editor.js"></script>
   </body>
 </html>
