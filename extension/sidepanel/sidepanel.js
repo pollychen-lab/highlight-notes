@@ -403,6 +403,20 @@ async function exportMd() {
 }
 $('exportMd').addEventListener('click', () => exportMd().catch((e) => toast(String((e && e.message) || e))));
 
+// 导出 PDF / PPT：只导出侧边栏当前显示的笔记（本页或全部，含搜索和筛选），在新标签页里预览、选样式
+async function openExport(mode) {
+  const list = visibleNotes();
+  if (!list.length) return toast(T('nothingToExport'));
+  let title = T('mdTitle');
+  if (ui.scope === 'page') title = (pageInfo && pageInfo.title) || list[0].pageTitle || list[0].site || title;
+  const extra = [ui.tag ? '#' + ui.tag : '', ui.q.trim() ? T('qOpen') + ui.q.trim() + T('qClose') : ''].filter(Boolean);
+  if (ui.scope !== 'page' && extra.length) title += ' · ' + extra.join(' ');
+  await chrome.storage.local.set({ exportJob: { ids: list.map((n) => n.id), title, scope: ui.scope, at: Date.now() } });
+  await chrome.tabs.create({ url: chrome.runtime.getURL('export/export.html#' + mode) });
+}
+$('exportPdf').addEventListener('click', () => openExport('pdf').catch((e) => toast(String((e && e.message) || e))));
+$('exportPpt').addEventListener('click', () => openExport('ppt').catch((e) => toast(String((e && e.message) || e))));
+
 // JSON 备份：截图原图放在 shots 里一起备份
 async function backupJson() {
   const shots = await HN.shots.getMany(notes.filter((n) => n.type === 'shot').map((n) => n.id));

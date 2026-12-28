@@ -25,6 +25,7 @@
     aiAutoTag: false,
     aiProvider: 'anthropic',
     aiModel: 'claude-opus-5-6',
+    exportStyle: 'plain', // 导出 PDF / PPT 的样式：plain | paper | dark
   };
 
   /** Is this label one of the built-in defaults (in any language)? */

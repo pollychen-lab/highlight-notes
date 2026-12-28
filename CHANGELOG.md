@@ -8,6 +8,12 @@
 
 Newest first. Version 0.2.1 is the one submitted to the Chrome Web Store.
 
+### 0.6.0 (2026-12-28): export PDF and slides
+- **Export PDF:** More → Export PDF… opens a preview of the notes the side panel is showing. Save as PDF opens Chrome's print window, where you choose “Save as PDF”. Notes are grouped by page with a link to each source; screenshots are included, and long ones are split so they fit on the pages.
+- **Export slides (PPT):** More → Export slides (PPT)… makes a 16:9 PowerPoint file on your computer: a title slide, one slide per highlight or drawing with its note, tags and a link to the source, and one slide per screenshot (long screenshots are split across up to 10 slides). It opens in PowerPoint and Keynote and can be uploaded to Google Slides.
+- **Three styles** shared by PDF and slides: Plain (white), Paper (warm paper) and Dark. The style you pick is remembered.
+- Exports use only what the side panel shows (this page, or All with your search and filters). No AI, no internet and no new permissions.
+
 ### 0.5.0 (2026-12-26): screenshots as notes
 - **Save as note:** a new button on the screenshot toolbar and in the screenshot editor saves the picture, with your marks, as a note. Saving again from the editor updates the same note.
 - **Side panel:** screenshot notes show a thumbnail, have their own filter and group, and take a comment and tags like any other note. Click the thumbnail or 🔍 to open the full picture in the editor, where you can keep marking it up.
@@ -62,6 +68,12 @@ Newest first. Version 0.2.1 is the one submitted to the Chrome Web Store.
 ## 中文
 
 最新的在最上面。0.2.1 是提交到 Chrome 应用商店的版本。
+
+### 0.6.0（2026-12-28）：导出 PDF 和幻灯片
+- **导出 PDF：**「更多 → 导出 PDF…」打开预览，内容是侧边栏当前显示的笔记。点「另存为 PDF」会打开 Chrome 的打印窗口，在那里选「另存为 PDF」。笔记按网页分组，带原网页链接；截图也会导出，长截图会切开排进各页。
+- **导出 PPT 幻灯片：**「更多 → 导出 PPT 幻灯片…」在本机生成 16:9 的 PowerPoint 文件：第一页是标题，每条划线或手绘圈注一页（带笔记、标签和原网页链接），每张截图一页（长截图最多分成 10 页）。可以用 PowerPoint、Keynote 打开，也能上传到 Google 幻灯片。
+- **三种样式**，PDF 和幻灯片共用：简洁（白底）、纸张（米色）、深色。选过的样式会记住。
+- 只导出侧边栏当前显示的笔记（本页，或「全部」加上搜索和筛选）。不用 AI，不联网，也没有新增权限。
 
 ### 0.5.0（2026-12-26）：截图可以存为笔记
 - **存为笔记**：截图工具条和截图编辑页新增按钮，把截图连同标注存为一条笔记。在编辑页再存一次，会更新同一条笔记。
