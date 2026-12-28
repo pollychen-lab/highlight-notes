@@ -1,0 +1,93 @@
+/* 导出页：上方工具栏 + PDF 排版预览 / PPT 幻灯片预览。三种样式用 body 上的 s-plain / s-paper / s-dark 切换 */
+* { box-sizing: border-box; }
+.s-plain { --bg: #ffffff; --fg: #1f2328; --muted: #6b7280; --panel: #f3f4f6; --line: #e5e7eb; --accent: #2f6fed; --desk: #e9ebef; --quote: inherit; }
+.s-paper { --bg: #fbf6ec; --fg: #3a2e22; --muted: #8c7b65; --panel: #f1e7d3; --line: #e3d6be; --accent: #a5522a; --desk: #ddd3c2; --quote: Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif; }
+.s-dark { --bg: #14181f; --fg: #e6edf3; --muted: #8d96a0; --panel: #1f2630; --line: #30363d; --accent: #6ea8ff; --desk: #0b0e13; --quote: inherit; }
+
+html, body { margin: 0; }
+body {
+  font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  color: var(--fg); background: var(--desk);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.bgfill { display: none; }
+
+/* ---------- 工具栏 ---------- */
+.bar {
+  position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 10px 18px; background: #fff; color: #1f2328; border-bottom: 1px solid #e5e7eb; font-size: 13px;
+}
+.brand { font-weight: 600; }
+.seg { display: inline-flex; border: 1px solid #d0d4da; border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: #fff; color: #1f2328; padding: 5px 14px; cursor: pointer; font: inherit; }
+.seg button.on { background: #1f2328; color: #fff; }
+.styles { display: inline-flex; align-items: center; gap: 6px; }
+.styles .lab { color: #6b7280; }
+.styles button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d0d4da; background: #fff; color: #1f2328; border-radius: 999px; padding: 3px 11px 3px 5px; cursor: pointer; font: inherit; }
+.styles button.on { border-color: #2f6fed; box-shadow: 0 0 0 1px #2f6fed inset; }
+.styles .sw { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #c9ced6; }
+.styles [data-style="plain"] .sw { background: #ffffff; }
+.styles [data-style="paper"] .sw { background: #fbf6ec; border-color: #d8c8aa; }
+.styles [data-style="dark"] .sw { background: #14181f; border-color: #14181f; }
+.grow { flex: 1; }
+.hint { color: #6b7280; max-width: 420px; }
+.primary { border: 0; background: #2f6fed; color: #fff; border-radius: 8px; padding: 7px 16px; cursor: pointer; font: inherit; font-weight: 600; }
+.primary:disabled { opacity: .55; cursor: default; }
+.empty { margin: 80px auto; max-width: 460px; text-align: center; color: var(--muted); }
+
+/* ---------- PDF 排版 ---------- */
+table.doc { border-collapse: collapse; width: min(210mm, calc(100% - 32px)); margin: 28px auto 60px; background: var(--bg); box-shadow: 0 6px 28px rgba(0,0,0,.18); }
+table.doc td { padding: 0; }
+.pagepad { height: 0; }
+table.doc td.sheet { padding: 18mm 18mm 16mm; vertical-align: top; }
+
+.dochead { margin-bottom: 10mm; padding-bottom: 6mm; border-bottom: 1px solid var(--line); }
+.dochead .kicker { color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.dochead h1 { margin: 4px 0 6px; font-size: 26px; line-height: 1.3; font-family: var(--quote); }
+.dochead .sub { color: var(--muted); font-size: 12.5px; }
+
+.grp { margin-top: 8mm; }
+.grp h2 { font-size: 15px; margin: 0 0 4mm; line-height: 1.4; break-after: avoid; page-break-after: avoid; }
+.grp h2 a { color: var(--fg); text-decoration: none; }
+.grp h2 .site { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; word-break: break-all; }
+
+.note { position: relative; padding: 0 0 0 16px; margin: 0 0 6mm; break-inside: avoid; page-break-inside: avoid; }
+.note::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 4px; border-radius: 2px; background: var(--c, var(--accent)); }
+.note.k-shot { break-inside: auto; page-break-inside: auto; }
+.note .lbl { color: var(--muted); font-size: 11.5px; margin-bottom: 2px; }
+.note blockquote { margin: 0; font-size: 15px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; font-family: var(--quote); }
+.note blockquote.muted { color: var(--muted); }
+.note .imgs { margin: 4px 0 2px; line-height: 0; }
+.note .imgs img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); break-inside: avoid; page-break-inside: avoid; }
+.note .imgs img + img { border-top: 0; }
+.note .missing { padding: 18px; background: var(--panel); color: var(--muted); border-radius: 6px; }
+.note .nt { margin-top: 6px; padding: 7px 10px; background: var(--panel); border-radius: 6px; white-space: pre-wrap; word-break: break-word; font-size: 13.5px; }
+.note .sum { margin-top: 4px; color: var(--muted); font-size: 12.5px; }
+.note .foot { margin-top: 5px; display: flex; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+.note .tags { color: var(--accent); }
+
+/* ---------- PPT 预览 ---------- */
+#pptView { padding: 24px 16px 60px; }
+#slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; max-width: 1180px; margin: 0 auto; }
+.slidebox { position: relative; overflow: hidden; border-radius: 6px; box-shadow: 0 4px 18px rgba(0,0,0,.18); }
+.slide { position: absolute; left: 0; top: 0; width: 960px; height: 540px; transform-origin: 0 0; }
+.slide .sh { position: absolute; overflow: hidden; }
+.slide .sh p { margin: 0; white-space: pre-wrap; word-break: break-word; line-height: 1.32; }
+.slide .sh img { width: 100%; height: 100%; display: block; }
+.slidebox .num { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: #fff; background: rgba(0,0,0,.45); border-radius: 4px; padding: 0 6px; }
+
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #1f2328; color: #fff; padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 9; }
+.toast.show { opacity: .95; }
+
+/* ---------- 打印（另存为 PDF） ---------- */
+@page { margin: 0; }
+@media print {
+  body { background: var(--bg); }
+  .bar, .toast, #pptView, .empty { display: none !important; }
+  .bgfill { display: block; position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: var(--bg); z-index: -1; }
+  table.doc { width: 100%; margin: 0; box-shadow: none; background: transparent; }
+  .pagepad { height: 14mm; }
+  table.doc td.sheet { padding: 0 18mm; }
+  .dochead { margin-top: 2mm; }
+  a { color: inherit; }
+}

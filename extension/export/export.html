@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title></title>
+    <link rel="stylesheet" href="export.css" />
+  </head>
+  <body class="s-plain mode-pdf">
+    <!-- 打印时铺满每一页的背景色（纸张、深色样式用） -->
+    <div class="bgfill"></div>
+    <header class="bar">
+      <div class="brand" data-i18n="appName"></div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="pdf">PDF</button>
+        <button data-mode="ppt">PPT</button>
+      </div>
+      <div class="styles" id="styleSeg">
+        <span class="lab" data-i18n="styleLabel"></span>
+        <button data-style="plain"><span class="sw"></span><span data-i18n="stylePlain"></span></button>
+        <button data-style="paper"><span class="sw"></span><span data-i18n="stylePaper"></span></button>
+        <button data-style="dark"><span class="sw"></span><span data-i18n="styleDark"></span></button>
+      </div>
+      <span class="grow"></span>
+      <span class="hint" id="hint"></span>
+      <button class="primary" id="go"></button>
+    </header>
+    <div class="empty" id="empty" hidden></div>
+    <main id="pdfView">
+      <!-- 表头表尾在打印时每页重复，给每页留出上下边距 -->
+      <table class="doc">
+        <thead><tr><td><div class="pagepad"></div></td></tr></thead>
+        <tbody><tr><td class="sheet"><div id="doc"></div></td></tr></tbody>
+        <tfoot><tr><td><div class="pagepad"></div></td></tr></tfoot>
+      </table>
+    </main>
+    <main id="pptView" hidden><div id="slides"></div></main>
+    <div class="toast" id="toast"></div>
+    <script src="../lib/i18n.js"></script>
+    <script src="../lib/core.js"></script>
+    <script src="../lib/shotnote.js"></script>
+    <script src="../lib/exportdoc.js"></script>
+    <script src="export.js"></script>
+  </body>
+</html>
