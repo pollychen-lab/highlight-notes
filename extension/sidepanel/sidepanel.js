@@ -10,6 +10,7 @@ const ui = {
   color: null,
   open: new Set(),
   editing: null,
+  speaking: null, // id of the note being read aloud
 };
 let notes = [];
 let settings = HN.DEFAULT_SETTINGS;
@@ -31,6 +32,7 @@ function toast(msg) {
 async function loadAll() {
   notes = await HN.store.list();
   settings = await HN.store.settings(); // also picks the interface language
+  if (!settings.speakEnabled && ui.speaking && HN.speech) HN.speech.stop();
   HN.applyI18n(document);
   if (typeof fitFooter === "function") fitFooter();
   document.title = T('appName');
@@ -105,6 +107,29 @@ function groupKey(n) {
 }
 
 // ---------- 渲染 ----------
+/** What 🔊 reads for a note: the marked text, then the user's own note. */
+function speakParts(n) {
+  return [n.type === 'shot' ? '' : n.text, n.note].map((t) => String(t || '').trim()).filter(Boolean);
+}
+
+async function speakNote(n) {
+  if (ui.speaking === n.id) return HN.speech.stop();
+  const res = await HN.speech.speak(speakParts(n), settings, {
+    onEnd: () => {
+      if (ui.speaking === n.id) {
+        ui.speaking = null;
+        render();
+      }
+    },
+    onFallback: () => toast(T('speakFellBack')),
+  });
+  if (res.ok) {
+    ui.speaking = n.id;
+    render();
+  }
+  if (res.missing && res.missing.length) toast(T('speakNoVoice', res.missing.map((l) => (l === 'zh' ? T('speakLang_zh') : T('speakLang_en'))).join(T('listSep'))));
+}
+
 function cardHtml(n, extra) {
   const color = n.type === 'ink' ? n.inkColor || '#e5484d' : n.type === 'shot' ? '#2f6fed' : HN.COLORS[n.color] ? HN.COLORS[n.color].hex : '#ffe066';
   const tags = (n.tags || []).map((t) => `<span class="tag" data-tag="${esc(t)}">#${esc(t)}</span>`).join('') +
@@ -115,7 +140,9 @@ function cardHtml(n, extra) {
       ? `<div class="shot" data-act="view" title="${esc(T('shotOpen'))}">${HN.shots.isImage(n.thumb) ? `<img src="${esc(n.thumb)}" alt="${esc(T('shotShort'))}" />` : `<span>${esc(T('shotShort'))}</span>`}</div>`
       : `<div class="text">${esc(n.text)}</div>`;
   const editing = ui.editing === n.id;
-  return `<div class="card ${ui.open.has(n.id) ? 'open' : ''} ${editing ? 'editing' : ''}" data-id="${n.id}" style="border-left-color:${color}">
+  const speaking = ui.speaking === n.id;
+  const canSpeak = settings.speakEnabled && HN.speech && HN.speech.supported() && speakParts(n).length > 0;
+  return `<div class="card ${ui.open.has(n.id) ? 'open' : ''} ${editing ? 'editing' : ''} ${speaking ? 'speaking' : ''}" data-id="${n.id}" style="border-left-color:${color}">
     ${extra || ''}
     ${body}
     ${editing
@@ -130,6 +157,7 @@ function cardHtml(n, extra) {
         <button class="icon" data-act="go" title="${esc(T('actGo'))}">↗</button>
         <button class="icon" data-act="edit" title="${esc(T('actEdit'))}">✎</button>
         <button class="icon" data-act="copy" title="${esc(T('actCopy'))}">⧉</button>
+        ${canSpeak ? `<button class="icon" data-act="speak" title="${esc(T(speaking ? 'speakStop' : 'speak'))}">${speaking ? '⏹' : '🔊'}</button>` : ''}
         ${n.type === 'shot' ? `<button class="icon" data-act="view" title="${esc(T('shotOpen'))}">🔍</button>` : ''}
         ${hasKey && n.type !== 'shot' ? `<button class="icon" data-act="ai" title="${esc(T('actAi'))}">✨</button>` : ''}
         <button class="icon" data-act="del" title="${esc(T('delete'))}">🗑</button>
@@ -288,6 +316,7 @@ $('list').addEventListener('click', async (e) => {
     return;
   }
   if (act === 'go') return goTo(n);
+  if (act === 'speak') return speakNote(n);
   if (act === 'view') return openShot(n);
   if (act === 'copy') return n.type === 'shot' ? copyShot(n) : copy(HN.noteToMarkdown(n));
   if (act === 'edit') {
@@ -326,6 +355,11 @@ $('list').addEventListener('click', async (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && ui.speaking && HN.speech) {
+    e.preventDefault();
+    HN.speech.stop();
+    return;
+  }
   if (!ui.editing) return;
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
     const btn = document.querySelector(`.card[data-id="${ui.editing}"] [data-act=save]`);

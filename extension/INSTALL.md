@@ -4,7 +4,7 @@
 
 ## English
 
-You received a zip file whose name starts with `highlight-notes`, such as `highlight-notes-0.5.0-screenshot-notes.zip`. Installing takes about a minute and needs Chrome 116 or later (Edge and other Chromium browsers work the same way).
+You received a zip file whose name starts with `highlight-notes`, such as `highlight-notes-0.7.0-read-aloud.zip`. Installing takes about a minute and needs Chrome 116 or later (Edge and other Chromium browsers work the same way).
 
 1. Unzip the file. You get a folder named `highlight-notes` with `manifest.json` directly inside it. Keep this folder somewhere permanent, such as Documents: Chrome loads the extension from it every time, so moving or deleting it removes the extension.
 2. In Chrome's address bar, open `chrome://extensions`.
@@ -21,7 +21,7 @@ You received a zip file whose name starts with `highlight-notes`, such as `highl
 
 ## 中文
 
-你收到的是一个以 `highlight-notes` 开头的压缩包，例如 `highlight-notes-0.5.0-screenshot-notes.zip`。安装大约一分钟，需要 Chrome 116 或更新版本（Edge 等 Chromium 浏览器步骤一样）。
+你收到的是一个以 `highlight-notes` 开头的压缩包，例如 `highlight-notes-0.7.0-read-aloud.zip`。安装大约一分钟，需要 Chrome 116 或更新版本（Edge 等 Chromium 浏览器步骤一样）。
 
 1. 解压，得到一个名为 `highlight-notes` 的文件夹，里面直接有 `manifest.json`。把这个文件夹放在一个固定的位置，例如「文稿」：Chrome 每次都从这里加载插件，移动或删除它，插件就没了。
 2. 在 Chrome 地址栏打开 `chrome://extensions`。

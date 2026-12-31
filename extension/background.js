@@ -21,6 +21,7 @@ async function buildMenusNow() {
     chrome.contextMenus.create({ id: 'hn-hl-' + k, parentId: 'hn-root', title: t('menuHighlight', HN.colorLabel(k, settings)), contexts: ['selection'] });
   });
   chrome.contextMenus.create({ id: 'hn-hl-note', parentId: 'hn-root', title: t('menuHighlightNote'), contexts: ['selection'] });
+  if (settings.speakEnabled) chrome.contextMenus.create({ id: 'hn-speak', parentId: 'hn-root', title: t('menuSpeak'), contexts: ['selection'] });
   chrome.contextMenus.create({ id: 'hn-pen', parentId: 'hn-root', title: t('menuPen'), contexts: ['selection', 'page'] });
   chrome.contextMenus.create({ id: 'hn-panel', parentId: 'hn-root', title: t('menuPanel'), contexts: ['selection', 'page'] });
 }
@@ -50,6 +51,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   // 选中的文字可能在网页里嵌着的子框架中：直接发给那个框架
   const frameId = typeof info.frameId === 'number' ? info.frameId : undefined;
   const direct = frameId != null;
+  if (id === 'hn-speak') return sendToTab(tab.id, { type: 'speakText', text: info.selectionText || '', direct }, frameId);
   if (id === 'hn-hl-note') return sendToTab(tab.id, { type: 'highlightSelection', color: 'yellow', withNote: true, direct }, frameId);
   if (String(id).startsWith('hn-hl-')) return sendToTab(tab.id, { type: 'highlightSelection', color: String(id).slice(6), direct }, frameId);
 });

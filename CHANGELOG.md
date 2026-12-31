@@ -6,7 +6,17 @@
 
 ## English
 
-Newest first. Version 0.2.1 is the one submitted to the Chrome Web Store.
+Newest first. Version 0.5.0 is the one in the Chrome Web Store.
+
+### 0.7.0 (2026-12-31): read aloud
+- **Read aloud:** select text and press 🔊 on the selection toolbar, or choose Read aloud in the right-click menu. In the side panel, 🔊 on a note reads the marked text and then your note. Press ⏹ or Esc to stop.
+- English is read with an English voice and Chinese with a Chinese voice, chosen automatically from each piece of text.
+- **Your computer's own voices by default,** so it works offline and the text stays on your computer. If the computer has no voice for a language, the extension says so instead of reading.
+- **Online voices, if you want them:** Settings → Read aloud → *Also allow online voices* adds Chrome's online voices (Google's) to the voice lists. They sound more natural and need the internet, and the text being read is sent to Google to turn it into speech. Off by default; Automatic still prefers this computer's voices. If an online voice stops working, the rest is read with this computer's voice.
+- Long text is read sentence by sentence, so it doesn't stop part way.
+- **Settings → Read aloud:** turn the buttons off, set the speed (0.5× to 2×), pick the English and Chinese voices, and try them. Nothing is read until you press 🔊.
+- No new permissions.
+- Fixed: saving the Settings page no longer resets the export style chosen on the export page.
 
 ### 0.6.0 (2026-12-28): export PDF and slides
 - **Export PDF:** More → Export PDF… opens a preview of the notes the side panel is showing. Save as PDF opens Chrome's print window, where you choose “Save as PDF”. Notes are grouped by page with a link to each source; screenshots are included, and long ones are split so they fit on the pages.
@@ -67,7 +77,17 @@ Newest first. Version 0.2.1 is the one submitted to the Chrome Web Store.
 
 ## 中文
 
-最新的在最上面。0.2.1 是提交到 Chrome 应用商店的版本。
+最新的在最上面。0.5.0 是 Chrome 应用商店里的版本。
+
+### 0.7.0（2026-12-31）：朗读
+- **朗读**：选中文字后点工具条上的 🔊，或在右键菜单里选「朗读选中的文字」。在侧边栏里，笔记上的 🔊 会先读划线的原文，再读你的笔记。点 ⏹ 或按 Esc 停止。
+- 英文用英文声音读，中文用中文声音读，按每段文字自动选择。
+- **默认用电脑自带的声音**，不联网也能读，文字不会离开你的电脑。电脑上没有某种语言的声音时，会提示你，而不是去读。
+- **想用在线声音也可以**：在「设置 → 朗读」里勾选「也允许在线声音」，声音列表里就会加上 Chrome 的在线声音（Google 的）。在线声音更自然，需要联网，朗读的文字会发给 Google 来合成语音。默认关闭；选「自动」时仍优先用电脑自带的声音。在线声音用不了时，剩下的会改用电脑自带的声音读。
+- 长文字按句子分段朗读，不会读到一半停下。
+- **设置 → 朗读**：可以关掉朗读按钮，调语速（0.5 到 2 倍），选英文和中文声音并试听。只有点 🔊 时才会读。
+- 没有新增权限。
+- 修复：在设置页点保存，不会再把导出页选的样式重置。
 
 ### 0.6.0（2026-12-28）：导出 PDF 和幻灯片
 - **导出 PDF：**「更多 → 导出 PDF…」打开预览，内容是侧边栏当前显示的笔记。点「另存为 PDF」会打开 Chrome 的打印窗口，在那里选「另存为 PDF」。笔记按网页分组，带原网页链接；截图也会导出，长截图会切开排进各页。

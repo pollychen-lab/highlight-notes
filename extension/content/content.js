@@ -19,6 +19,7 @@
     session: null, // 画笔会话里最后一笔 {id, time, bbox}
     selfWrites: 0,
     retries: 0,
+    speaking: false, // 正在朗读
   };
 
   // ---------------- UI 外壳（Shadow DOM，不受页面样式影响） ----------------
@@ -678,8 +679,40 @@
         .join('') +
       `<span class="sep"></span><button class="btn" data-act="note" title="${esc(HN.t('barNoteTitle'))}">${esc(HN.t('barNote'))}</button>` +
       `<button class="btn" data-act="copy" title="${esc(HN.t('barCopyTitle'))}">${esc(HN.t('barCopy'))}</button>` +
-      `<button class="btn" data-act="pen" title="${esc(HN.t('barPenTitle'))}">✍️</button>`;
+      `<button class="btn" data-act="pen" title="${esc(HN.t('barPenTitle'))}">✍️</button>` +
+      (state.settings.speakEnabled && HN.speech && HN.speech.supported()
+        ? `<button class="btn" data-act="speak" title="${esc(HN.t(state.speaking ? 'speakStop' : 'speak'))}">${state.speaking ? '⏹' : '🔊'}</button>`
+        : '');
   }
+
+  // ---------------- 朗读（只用本机声音，只在用户点 🔊 或右键菜单时才读） ----------------
+  function refreshBar() {
+    if (bar.classList.contains('show')) renderBar();
+  }
+  async function speakTexts(texts) {
+    if (!state.settings.speakEnabled || !HN.speech) return;
+    if (!HN.speech.supported()) return toast(HN.t('speakUnsupported'));
+    const res = await HN.speech.speak(texts, state.settings, {
+      onEnd: () => {
+        state.speaking = false;
+        refreshBar();
+      },
+      onFallback: () => toast(HN.t('speakFellBack')),
+    });
+    if (res.ok) {
+      state.speaking = true;
+      refreshBar();
+    }
+    if (res.missing && res.missing.length) toast(HN.t('speakNoVoice', res.missing.map((l) => (l === 'zh' ? HN.t('speakLang_zh') : HN.t('speakLang_en'))).join(HN.t('listSep'))));
+    else if (res.ok) toast(HN.t('speakStarted'));
+    else if (res.empty) toast(HN.t('speakNothing'));
+  }
+  function stopSpeaking() {
+    if (HN.speech && state.speaking) HN.speech.stop();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.speaking) stopSpeaking();
+  }, true);
   function showBar() {
     if (!state.settings.showSelectionToolbar || state.penOn) return;
     const r = currentRange();
@@ -710,6 +743,11 @@
       if (r) await copyText('> ' + r.toString().trim().replace(/\n+/g, '\n> ') + `\n\n— [${document.title}](${state.url})`);
       hideBar();
     } else if (t.dataset.act === 'pen') setPen(true);
+    else if (t.dataset.act === 'speak') {
+      if (state.speaking) return stopSpeaking();
+      const r = currentRange();
+      if (r) await speakTexts([r.toString()]);
+    }
   });
 
   document.addEventListener('mouseup', (e) => {
@@ -938,7 +976,11 @@
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    if (changes.settings) HN.store.settings().then((s) => (state.settings = s));
+    if (changes.settings)
+      HN.store.settings().then((s) => {
+        state.settings = s;
+        if (!s.speakEnabled) stopSpeaking();
+      });
     if (changes.notes) {
       if (state.selfWrites > 0) {
         state.selfWrites--;
@@ -1082,6 +1124,16 @@
         }
         createHighlight(msg.color || 'yellow', !!msg.withNote).then((n) => sendResponse({ ok: !!n }));
         return true;
+      }
+      case 'speakText': {
+        // 右键菜单「朗读」：发给选中文字所在的框架；没指定框架时只由顶层回答
+        if (!msg.direct && !IS_TOP) return;
+        if (!state.settings.speakEnabled) return;
+        const sel = window.getSelection && window.getSelection();
+        const text = sel && !sel.isCollapsed && sel.toString().trim() ? sel.toString() : msg.text;
+        speakTexts([text]);
+        sendResponse({ ok: true });
+        return;
       }
       case 'editNote':
         if (!state.notes.has(msg.id)) return;

@@ -3,7 +3,7 @@ import { aiPing } from '../lib/ai.js';
 const HN = globalThis.HN;
 const T = HN.t;
 const $ = (id) => document.getElementById(id);
-const FIELDS = ['showSelectionToolbar', 'showRelatedChip', 'aiEnabled', 'aiAutoTag'];
+const FIELDS = ['showSelectionToolbar', 'showRelatedChip', 'speakEnabled', 'speakOnline', 'aiEnabled', 'aiAutoTag'];
 const MODELS = {
   anthropic: [
     ['claude-opus-5-6', 'Claude Opus 5.6'],
@@ -18,6 +18,34 @@ const esc = (s) => String(s || '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '
 let stats = [0, 0, '0.0'];
 let keysByProvider = {};
 let currentProvider = 'anthropic';
+let voices = []; // every voice Chrome lists; online ones are shown only when allowed
+const savedVoice = { en: '', zh: '' };
+
+/** Fill the two voice lists (this computer's voices, plus online ones when allowed), keeping the current choice. */
+function fillVoices() {
+  for (const lang of ['en', 'zh']) {
+    const sel = $(lang === 'zh' ? 'speakVoiceZh' : 'speakVoiceEn');
+    const btn = $(lang === 'zh' ? 'testZh' : 'testEn');
+    const keep = sel.options.length ? sel.value : savedVoice[lang];
+    const list = HN.speech.voicesFor(lang, voices, { online: $('speakOnline').checked });
+    if (!list.length) {
+      sel.innerHTML = `<option value="">${esc(T('optVoiceNone'))}</option>`;
+      sel.disabled = btn.disabled = true;
+      continue;
+    }
+    sel.disabled = btn.disabled = false;
+    sel.innerHTML =
+      `<option value="">${esc(T('optVoiceAuto'))} (${esc(list[0].name)})</option>` +
+      list.map((v) => `<option value="${esc(v.voiceURI)}">${esc(v.name)} · ${esc(v.lang)}${HN.speech.isLocal(v) ? '' : ' · ' + esc(T('optVoiceOnline'))}</option>`).join('');
+    sel.value = list.some((v) => v.voiceURI === keep) ? keep : '';
+  }
+}
+
+async function loadVoices() {
+  voices = await HN.speech.allVoices();
+  fillVoices();
+}
+if (globalThis.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', loadVoices);
 
 function setAiProvider(provider, model, loadKey = true) {
   currentProvider = provider;
@@ -38,6 +66,7 @@ function applyTexts() {
   setAiProvider(currentProvider, $('aiModel').value, false);
   document.querySelectorAll('[data-color]').forEach((i) => (i.placeholder = T('color_' + i.dataset.color)));
   $('stats').textContent = T('optStats', ...stats);
+  fillVoices();
 }
 
 async function load() {
@@ -52,6 +81,10 @@ async function load() {
     .join('');
   FIELDS.forEach((f) => ($(f).checked = !!s[f]));
   $('tagRules').value = s.tagRules || '';
+  $('speakRate').value = String(HN.speech.RATES.includes(Number(s.speakRate)) ? Number(s.speakRate) : 1);
+  savedVoice.en = s.speakVoiceEn || '';
+  savedVoice.zh = s.speakVoiceZh || '';
+  $('speakVoiceEn').innerHTML = $('speakVoiceZh').innerHTML = '';
   const stored = await chrome.storage.local.get(['aiKeys', 'aiKey']);
   keysByProvider = stored.aiKeys || {};
   if (stored.aiKey && !keysByProvider.anthropic) {
@@ -60,6 +93,7 @@ async function load() {
     await chrome.storage.local.remove('aiKey');
   }
   setAiProvider(s.aiProvider || 'anthropic', s.aiModel);
+  await loadVoices();
   const notes = await HN.store.list();
   const sites = new Set(notes.map((n) => n.site));
   const bytes = await chrome.storage.local.getBytesInUse(null).catch(() => 0);
@@ -74,6 +108,9 @@ function collect() {
   s.tagRules = $('tagRules').value;
   s.aiProvider = $('aiProvider').value;
   s.aiModel = $('aiModel').value;
+  s.speakRate = Number($('speakRate').value) || 1;
+  s.speakVoiceEn = $('speakVoiceEn').value;
+  s.speakVoiceZh = $('speakVoiceZh').value;
   s.colorLabels = {};
   document.querySelectorAll('[data-color]').forEach((i) => {
     const v = i.value.trim();
@@ -86,7 +123,8 @@ async function save() {
   const key = $('aiKey').value.trim();
   if (key) keysByProvider[currentProvider] = key;
   else delete keysByProvider[currentProvider];
-  await HN.store.saveSettings(collect());
+  const saved = (await chrome.storage.local.get('settings')).settings || {};
+  await HN.store.saveSettings(Object.assign({}, saved, collect()));
   await chrome.storage.local.set({ aiKeys: keysByProvider });
   await chrome.storage.local.remove('aiKey');
 }
@@ -127,6 +165,14 @@ $('test').addEventListener('click', async () => {
     $('testResult').textContent = T('optTestFail', e && e.message ? e.message : e);
   }
 });
+
+function trySpeak(lang) {
+  const s = Object.assign({}, collect());
+  HN.speech.speak([lang === 'zh' ? T('optSpeakSample_zh') : T('optSpeakSample_en')], s);
+}
+$('speakOnline').addEventListener('change', fillVoices);
+$('testEn').addEventListener('click', () => trySpeak('en'));
+$('testZh').addEventListener('click', () => trySpeak('zh'));
 
 $('wipe').addEventListener('click', async () => {
   if (!confirm(T('optConfirmWipe'))) return;
