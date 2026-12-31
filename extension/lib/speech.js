@@ -117,6 +117,7 @@
 
   // ---- one reading at a time ----
   let current = null; // { onEnd, onFallback, rate, keep, voices, utt }
+  let requestId = 0; // invalidates voice-list lookups that are still pending
 
   function cleanup(session) {
     if (session.keep) clearInterval(session.keep);
@@ -131,6 +132,7 @@
   }
 
   function stop() {
+    requestId++;
     const s = current;
     current = null;
     if (s) cleanup(s);
@@ -183,9 +185,11 @@
    */
   async function speak(texts, settings, hooks = {}) {
     stop();
+    const thisRequest = requestId;
     const sp = synth();
     if (!sp || !g.SpeechSynthesisUtterance) return { ok: false, missing: [], unsupported: true };
     const voices = await allVoices();
+    if (thisRequest !== requestId) return { ok: false, missing: [], cancelled: true };
     const parts = (Array.isArray(texts) ? texts : [texts]).map((t) => String(t || '').trim()).filter(Boolean);
     const missing = [];
     const items = [];

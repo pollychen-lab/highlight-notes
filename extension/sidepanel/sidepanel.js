@@ -355,6 +355,11 @@ $('list').addEventListener('click', async (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && ui.speaking && HN.speech) {
+    e.preventDefault();
+    HN.speech.stop();
+    return;
+  }
   if (!ui.editing) return;
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
     const btn = document.querySelector(`.card[data-id="${ui.editing}"] [data-act=save]`);
