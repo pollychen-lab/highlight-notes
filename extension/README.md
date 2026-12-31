@@ -29,7 +29,7 @@ The extension follows Chrome's display language: Chinese if Chrome is in any Chi
 | Go back to the source | Click the note's title or ↗; the page opens and scrolls to the spot |
 | Reuse | ⧉ copies a note as a Markdown quote; **Copy Markdown** copies the list; **More** exports Markdown, PDF or slides (PPT), or a JSON backup, and imports a backup. When screenshots are included, the Markdown export is a zip with the notes file and an `images` folder, and the JSON backup includes the images |
 | PDF and slides | **More → Export PDF…** or **Export slides (PPT)…** opens a preview of the notes the side panel is showing (this page, or All with your search and filters). Pick a style: Plain, Paper or Dark. **Save as PDF** opens Chrome's print window; choose “Save as PDF” there. **Download PPT** saves a 16:9 .pptx made on your computer: a title slide, one slide per highlight with its note, tags and source, and one slide per screenshot (long screenshots are split across a few slides). It opens in PowerPoint and Keynote and can be uploaded to Google Slides. No AI and no internet are used |
-| Read aloud | Select text and press **🔊** on the toolbar, or right-click → **Read aloud**. In the side panel, 🔊 on a note reads the marked text and then your note. Press ⏹ or Esc to stop. English and Chinese each get a voice for their language. Only your computer's own voices are used, so it works offline and the text stays on your computer. **Settings → Read aloud** turns the buttons off and sets the speed and voices |
+| Read aloud | Select text and press **🔊** on the toolbar, or right-click → **Read aloud**. In the side panel, 🔊 on a note reads the marked text and then your note. Press ⏹ or Esc to stop. English and Chinese each get a voice for their language. Your computer's own voices are used by default, so it works offline and the text stays on your computer. **Settings → Read aloud** turns the buttons off, sets the speed and voices, and can also allow online voices (Google's, in Chrome), which sound more natural but send the text being read to Google |
 | Screenshot | The **📷 Screenshot** button next to Pen lets you choose an area of the page, or scroll to stitch a long screenshot. Add arrows, text, mosaic, rectangles, ellipses or brush strokes right on the page, then copy, save a PNG, or **Save as note** |
 | Screenshot notes | A saved screenshot keeps the page title, link and time, and shows as a thumbnail in the side panel (also under **This page**). Add a comment or tags with ✎; click the thumbnail to see the full image, copy it, save it or keep annotating |
 
@@ -46,7 +46,7 @@ To set it up, open **Settings** from the side panel, turn on **AI organising**, 
 
 ### Privacy
 
-All notes stay in Chrome on this computer (`chrome.storage.local`). Screenshot capture and editing happen locally; screenshots saved as notes are stored in the same place, and files are saved only when you choose **Save PNG** or export Markdown, PDF or PPT. Read aloud uses only the voices installed on your computer. No server, no account, no analytics. Nothing goes online unless you turn on AI organising. Removing the extension deletes the notes, so export a backup first.
+All notes stay in Chrome on this computer (`chrome.storage.local`). Screenshot capture and editing happen locally; screenshots saved as notes are stored in the same place, and files are saved only when you choose **Save PNG** or export Markdown, PDF or PPT. Read aloud uses the voices installed on your computer, unless you allow online voices in Settings. No server, no account, no analytics. Nothing goes online unless you turn on AI organising or online voices. Removing the extension deletes the notes, so export a backup first.
 
 ### Known limits
 
@@ -83,7 +83,7 @@ All notes stay in Chrome on this computer (`chrome.storage.local`). Screenshot c
 | 回到原文 | 点笔记的标题或 ↗，会打开网页并滚动到那一处 |
 | 再次使用 | ⧉ 复制为 Markdown 引用；「复制 Markdown」复制当前列表；「更多」里可以导出 Markdown、PDF、PPT 幻灯片，导出 / 导入 JSON 备份。有截图时，导出 Markdown 是一个压缩包（笔记 .md 加 images 文件夹），JSON 备份也带上图片 |
 | PDF 和幻灯片 | 「更多 → 导出 PDF…」或「导出 PPT 幻灯片…」会打开预览，内容是侧边栏当前显示的笔记（本页，或「全部」加上搜索和筛选）。可选三种样式：简洁、纸张、深色。「另存为 PDF」会打开 Chrome 的打印窗口，在那里选「另存为 PDF」。「下载 PPT」在本机生成 16:9 的 .pptx：第一页是标题，每条划线一页（带笔记、标签和来源），每张截图一页（长截图会分成几页）。可以用 PowerPoint、Keynote 打开，也能上传到 Google 幻灯片。不用 AI，也不联网 |
-| 朗读 | 选中文字后点工具条上的 **🔊**，或右键 →「朗读选中的文字」。在侧边栏里，笔记上的 🔊 会先读划线的原文，再读你的笔记。点 ⏹ 或按 Esc 停止。英文和中文各用对应语言的声音。只用电脑自带的声音，不联网也能读，文字不会离开电脑。「设置 → 朗读」可以关掉按钮，调语速和声音 |
+| 朗读 | 选中文字后点工具条上的 **🔊**，或右键 →「朗读选中的文字」。在侧边栏里，笔记上的 🔊 会先读划线的原文，再读你的笔记。点 ⏹ 或按 Esc 停止。英文和中文各用对应语言的声音。默认用电脑自带的声音，不联网也能读，文字不会离开电脑。「设置 → 朗读」可以关掉按钮，调语速和声音，也可以允许在线声音（Chrome 里是 Google 的），声音更自然，但朗读的文字会发给 Google |
 | 截图 | 点画笔旁边的「📷 截图」，框选网页上的一块区域，也可以滚动拼成长截图。直接在网页上加箭头、文字、马赛克、矩形、椭圆或画笔标记，再复制、保存为 PNG，或「存为笔记」 |
 | 截图笔记 | 存下的截图带着网页标题、链接和时间，在侧边栏显示缩略图（「本页」里也能看到）。点 ✎ 加批注和标签；点缩略图看大图，可以复制、保存或继续标注 |
 
@@ -100,7 +100,7 @@ All notes stay in Chrome on this computer (`chrome.storage.local`). Screenshot c
 
 ### 隐私
 
-所有笔记只存在这台电脑的 Chrome 里（`chrome.storage.local`）。截图在本机截取和编辑；存为笔记的截图也存在同一个地方；只有点「保存 PNG」，或导出 Markdown、PDF、PPT 时才会存成文件。朗读只用电脑自带的声音。没有服务器、没有账号、没有统计。只有你主动开启 AI 整理时才会联网。卸载插件会同时删除笔记，卸载前请先导出备份。
+所有笔记只存在这台电脑的 Chrome 里（`chrome.storage.local`）。截图在本机截取和编辑；存为笔记的截图也存在同一个地方；只有点「保存 PNG」，或导出 Markdown、PDF、PPT 时才会存成文件。朗读默认用电脑自带的声音，除非你在设置里允许在线声音。没有服务器、没有账号、没有统计。只有你主动开启 AI 整理或在线声音时才会联网。卸载插件会同时删除笔记，卸载前请先导出备份。
 
 ### 已知限制
 
@@ -121,7 +121,7 @@ background.js            Right-click menu, shortcuts, badge, AI calls · 右键�
 lib/i18n.js              All interface text in English and Chinese · 全部界面文字（中英）
 lib/core.js              Keywords, auto tags, related notes, Markdown, storage · 关键词、自动标签、相关笔记、Markdown、存储
 lib/shotnote.js          Screenshot notes: thumbnails, stored images, zip export · 截图笔记：缩略图、原图存放、压缩包导出
-lib/speech.js            Read aloud with the computer's own voices · 用电脑自带的声音朗读
+lib/speech.js            Read aloud: voices, sentence pieces, fallback · 朗读：选声音、按句分段、在线声音出错时换回本机
 lib/exportdoc.js         PDF/PPT styles, slide layout, .pptx writer · 导出 PDF / PPT 的样式、幻灯片排版、生成 .pptx
 export/                  Export preview page (PDF and PPT) · 导出预览页（PDF 和 PPT）
 lib/ai.js                Optional Anthropic and OpenAI calls · 可选的 Anthropic 和 OpenAI 调用

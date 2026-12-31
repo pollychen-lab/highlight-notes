@@ -11,7 +11,9 @@ Newest first. Version 0.5.0 is the one in the Chrome Web Store.
 ### 0.7.0 (2026-12-31): read aloud
 - **Read aloud:** select text and press 🔊 on the selection toolbar, or choose Read aloud in the right-click menu. In the side panel, 🔊 on a note reads the marked text and then your note. Press ⏹ or Esc to stop.
 - English is read with an English voice and Chinese with a Chinese voice, chosen automatically from each piece of text.
-- **Only your computer's own voices** are used, so it works offline and the text never leaves your computer. Chrome's online voices are never used. If the computer has no voice for a language, the extension says so instead of reading.
+- **Your computer's own voices by default,** so it works offline and the text stays on your computer. If the computer has no voice for a language, the extension says so instead of reading.
+- **Online voices, if you want them:** Settings → Read aloud → *Also allow online voices* adds Chrome's online voices (Google's) to the voice lists. They sound more natural and need the internet, and the text being read is sent to Google to turn it into speech. Off by default; Automatic still prefers this computer's voices. If an online voice stops working, the rest is read with this computer's voice.
+- Long text is read sentence by sentence, so it doesn't stop part way.
 - **Settings → Read aloud:** turn the buttons off, set the speed (0.5× to 2×), pick the English and Chinese voices, and try them. Nothing is read until you press 🔊.
 - No new permissions.
 - Fixed: saving the Settings page no longer resets the export style chosen on the export page.
@@ -80,7 +82,9 @@ Newest first. Version 0.5.0 is the one in the Chrome Web Store.
 ### 0.7.0（2026-12-31）：朗读
 - **朗读**：选中文字后点工具条上的 🔊，或在右键菜单里选「朗读选中的文字」。在侧边栏里，笔记上的 🔊 会先读划线的原文，再读你的笔记。点 ⏹ 或按 Esc 停止。
 - 英文用英文声音读，中文用中文声音读，按每段文字自动选择。
-- **只用电脑自带的声音**，不联网也能读，文字不会离开你的电脑，不会用 Chrome 的在线声音。电脑上没有某种语言的声音时，会提示你，而不是去读。
+- **默认用电脑自带的声音**，不联网也能读，文字不会离开你的电脑。电脑上没有某种语言的声音时，会提示你，而不是去读。
+- **想用在线声音也可以**：在「设置 → 朗读」里勾选「也允许在线声音」，声音列表里就会加上 Chrome 的在线声音（Google 的）。在线声音更自然，需要联网，朗读的文字会发给 Google 来合成语音。默认关闭；选「自动」时仍优先用电脑自带的声音。在线声音用不了时，剩下的会改用电脑自带的声音读。
+- 长文字按句子分段朗读，不会读到一半停下。
 - **设置 → 朗读**：可以关掉朗读按钮，调语速（0.5 到 2 倍），选英文和中文声音并试听。只有点 🔊 时才会读。
 - 没有新增权限。
 - 修复：在设置页点保存，不会再把导出页选的样式重置。

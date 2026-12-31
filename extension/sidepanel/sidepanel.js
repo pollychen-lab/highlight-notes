@@ -121,6 +121,7 @@ async function speakNote(n) {
         render();
       }
     },
+    onFallback: () => toast(T('speakFellBack')),
   });
   if (res.ok) {
     ui.speaking = n.id;

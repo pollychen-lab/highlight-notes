@@ -3,7 +3,7 @@ import { aiPing } from '../lib/ai.js';
 const HN = globalThis.HN;
 const T = HN.t;
 const $ = (id) => document.getElementById(id);
-const FIELDS = ['showSelectionToolbar', 'showRelatedChip', 'speakEnabled', 'aiEnabled', 'aiAutoTag'];
+const FIELDS = ['showSelectionToolbar', 'showRelatedChip', 'speakEnabled', 'speakOnline', 'aiEnabled', 'aiAutoTag'];
 const MODELS = {
   anthropic: [
     ['claude-opus-5-6', 'Claude Opus 5.6'],
@@ -18,16 +18,16 @@ const esc = (s) => String(s || '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '
 let stats = [0, 0, '0.0'];
 let keysByProvider = {};
 let currentProvider = 'anthropic';
-let voices = []; // this computer's own voices only
+let voices = []; // every voice Chrome lists; online ones are shown only when allowed
 const savedVoice = { en: '', zh: '' };
 
-/** Fill the two voice lists with this computer's own voices, keeping the current choice. */
+/** Fill the two voice lists (this computer's voices, plus online ones when allowed), keeping the current choice. */
 function fillVoices() {
   for (const lang of ['en', 'zh']) {
     const sel = $(lang === 'zh' ? 'speakVoiceZh' : 'speakVoiceEn');
     const btn = $(lang === 'zh' ? 'testZh' : 'testEn');
     const keep = sel.options.length ? sel.value : savedVoice[lang];
-    const list = HN.speech.voicesFor(lang, voices);
+    const list = HN.speech.voicesFor(lang, voices, { online: $('speakOnline').checked });
     if (!list.length) {
       sel.innerHTML = `<option value="">${esc(T('optVoiceNone'))}</option>`;
       sel.disabled = btn.disabled = true;
@@ -36,13 +36,13 @@ function fillVoices() {
     sel.disabled = btn.disabled = false;
     sel.innerHTML =
       `<option value="">${esc(T('optVoiceAuto'))} (${esc(list[0].name)})</option>` +
-      list.map((v) => `<option value="${esc(v.voiceURI)}">${esc(v.name)} · ${esc(v.lang)}</option>`).join('');
+      list.map((v) => `<option value="${esc(v.voiceURI)}">${esc(v.name)} · ${esc(v.lang)}${HN.speech.isLocal(v) ? '' : ' · ' + esc(T('optVoiceOnline'))}</option>`).join('');
     sel.value = list.some((v) => v.voiceURI === keep) ? keep : '';
   }
 }
 
 async function loadVoices() {
-  voices = await HN.speech.localVoices();
+  voices = await HN.speech.allVoices();
   fillVoices();
 }
 if (globalThis.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', loadVoices);
@@ -170,6 +170,7 @@ function trySpeak(lang) {
   const s = Object.assign({}, collect());
   HN.speech.speak([lang === 'zh' ? T('optSpeakSample_zh') : T('optSpeakSample_en')], s);
 }
+$('speakOnline').addEventListener('change', fillVoices);
 $('testEn').addEventListener('click', () => trySpeak('en'));
 $('testZh').addEventListener('click', () => trySpeak('zh'));
 

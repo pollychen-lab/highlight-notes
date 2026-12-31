@@ -697,6 +697,7 @@
         state.speaking = false;
         refreshBar();
       },
+      onFallback: () => toast(HN.t('speakFellBack')),
     });
     if (res.ok) {
       state.speaking = true;
