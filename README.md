@@ -1,7 +1,7 @@
 # Highlight Notes · 划线笔记
 
-Highlight, circle and annotate web pages like pen on paper. Capture and mark up screenshots, including scrolling ones, and save them as notes. Export notes as PDF or PowerPoint slides. Notes stay on your computer.
-像在纸上用笔一样在网页上高亮、圈注、写笔记；还能截图（包括滚动长截图）、在图上标注并存为笔记；笔记可以导出为 PDF 或 PPT 幻灯片。笔记自动整理，数据默认只存在本机。
+Highlight, circle and annotate web pages like pen on paper. Capture and mark up screenshots, including scrolling ones, and save them as notes. Export notes as PDF or PowerPoint slides, and have them read aloud with your computer's own voices. Notes stay on your computer.
+像在纸上用笔一样在网页上高亮、圈注、写笔记；还能截图（包括滚动长截图）、在图上标注并存为笔记；笔记可以导出为 PDF 或 PPT 幻灯片，也可以用电脑自带的声音朗读。笔记自动整理，数据默认只存在本机。
 
 - **Code · 代码:** [`extension/`](extension/) is the Chrome extension (Manifest V3). See [extension/README.md](extension/README.md) for features and [extension/INSTALL.md](extension/INSTALL.md) to load it unpacked. `extension/` 是 Chrome 插件源码，功能说明见 README，安装方法见 INSTALL。
 - **Changes · 更新记录:** [CHANGELOG.md](CHANGELOG.md) lists what changed in each version. 每个版本改了什么见 CHANGELOG.md。

@@ -26,6 +26,10 @@
     aiProvider: 'anthropic',
     aiModel: 'claude-opus-5-6',
     exportStyle: 'plain', // 导出 PDF / PPT 的样式：plain | paper | dark
+    speakEnabled: true, // 显示朗读按钮（只用本机声音，只在用户点 🔊 时才读）
+    speakRate: 1,
+    speakVoiceEn: '', // voiceURI；空 = 自动选本机的第一个英文声音
+    speakVoiceZh: '',
   };
 
   /** Is this label one of the built-in defaults (in any language)? */

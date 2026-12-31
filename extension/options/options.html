@@ -42,6 +42,23 @@
     <label><input type="checkbox" id="showRelatedChip" /> <span data-i18n="optRelated"></span></label>
     <p class="muted" data-i18n-html="optShortcuts"></p>
 
+    <h2 data-i18n="optSpeak"></h2>
+    <label><input type="checkbox" id="speakEnabled" /> <span data-i18n="optSpeakEnable"></span></label>
+    <p class="muted" data-i18n="optSpeakHint"></p>
+    <div class="row">
+      <span data-i18n="optSpeakRate"></span>
+      <select id="speakRate">
+        <option value="0.5">0.5×</option>
+        <option value="0.75">0.75×</option>
+        <option value="1">1×</option>
+        <option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+      </select>
+    </div>
+    <div class="row"><span data-i18n="optVoiceEn"></span><select id="speakVoiceEn"></select><button id="testEn" data-i18n="optSpeakTest"></button></div>
+    <div class="row"><span data-i18n="optVoiceZh"></span><select id="speakVoiceZh"></select><button id="testZh" data-i18n="optSpeakTest"></button></div>
+
     <h2 data-i18n="optRules"></h2>
     <p class="muted" data-i18n-html="optRulesHint"></p>
     <textarea id="tagRules" data-i18n-placeholder="optRulesPlaceholder"></textarea>
@@ -78,6 +95,7 @@
 
     <script src="../lib/i18n.js"></script>
     <script src="../lib/core.js"></script>
+    <script src="../lib/speech.js"></script>
     <script src="options.js" type="module"></script>
   </body>
 </html>
